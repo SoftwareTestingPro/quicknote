@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=93">
+  <link rel="stylesheet" href="style.css?v=96">
   <!-- Google Tag Manager / Analytics -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP5S8MX3"></script>
   <script>
@@ -21,7 +21,7 @@
     gtag('js', new Date());
   </script>
   <!-- Config & Firebase SDKs -->
-  <script src="js/config.js?v=93"></script>
+  <script src="js/config.js?v=96"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
@@ -183,7 +183,7 @@
           <div class="space-info-box">
             <div class="space-info-row">
               <span class="space-info-label">Active Space:</span>
-              <span class="space-info-val" id="activeSpaceLabel">Default Space</span>
+              <span class="space-info-val" id="activeSpaceLabel">No Room</span>
             </div>
             <div class="space-info-row">
               <span class="space-info-label">Device Role:</span>
@@ -212,16 +212,16 @@
             <button type="button" class="space-action-btn" id="changePinBtn">
               <span class="space-btn-icon">🔑</span>
               <div class="space-btn-text">
-                <div class="space-btn-title">Change My Unlock Passcode</div>
-                <div class="space-btn-subtitle">Update your personal PIN without breaking room sync</div>
+                <div class="space-btn-title" id="changePinBtnTitle">Add My Unlock Passcode</div>
+                <div class="space-btn-subtitle" id="changePinBtnSubtitle">Set your personal PIN for this device</div>
               </div>
             </button>
 
-            <button type="button" class="space-action-btn danger" id="resetPartnerBtn">
-              <span class="space-btn-icon">🔄</span>
+            <button type="button" class="space-action-btn danger" id="deleteRoomBtn">
+              <span class="space-btn-icon">🗑️</span>
               <div class="space-btn-text">
-                <div class="space-btn-title">Partner Reset / Re-Pair</div>
-                <div class="space-btn-subtitle">Create a recovery handshake if partner forgot PIN</div>
+                <div class="space-btn-title">Delete Room & Disconnect</div>
+                <div class="space-btn-subtitle">Permanently delete shared room and clear all notes</div>
               </div>
             </button>
           </div>
@@ -370,16 +370,16 @@
     </div>
 
   <!-- Modular App Scripts -->
-  <script src="js/analytics.js?v=93"></script>
-  <script src="js/crypto.js?v=93"></script>
-  <script src="js/rooms.js?v=93"></script>
-  <script src="js/grocery.js?v=93"></script>
-  <script src="js/ui.js?v=93"></script>
-  <script src="js/notifications.js?v=93"></script>
-  <script src="js/reactions.js?v=93"></script>
-  <script src="js/calls.js?v=93"></script>
-  <script src="js/database.js?v=93"></script>
-  <script src="js/chat.js?v=93"></script>
-  <script src="js/app.js?v=93"></script>
+  <script src="js/analytics.js?v=96"></script>
+  <script src="js/crypto.js?v=96"></script>
+  <script src="js/rooms.js?v=96"></script>
+  <script src="js/grocery.js?v=96"></script>
+  <script src="js/ui.js?v=96"></script>
+  <script src="js/notifications.js?v=96"></script>
+  <script src="js/reactions.js?v=96"></script>
+  <script src="js/calls.js?v=96"></script>
+  <script src="js/database.js?v=96"></script>
+  <script src="js/chat.js?v=96"></script>
+  <script src="js/app.js?v=96"></script>
 </body>
 </html>

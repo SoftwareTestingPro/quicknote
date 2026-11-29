@@ -474,13 +474,31 @@ function openSpaceSettingsModal() {
   const spaceModal = document.getElementById('spaceSettingsModal');
   const activeSpaceLabel = document.getElementById('activeSpaceLabel');
   const activeRoleLabel = document.getElementById('activeRoleLabel');
+  const changePinBtnTitle = document.getElementById('changePinBtnTitle');
+  const changePinBtnSubtitle = document.getElementById('changePinBtnSubtitle');
+
+  const hasRoom = Boolean(state.roomId);
+  const hasPin = Boolean(state.pinHash);
 
   if (activeSpaceLabel) {
-    activeSpaceLabel.textContent = (typeof hasCustomRoom === 'function' && hasCustomRoom()) ? (state.roomId.substring(0, 10) + '...') : 'Local Standalone (No Room)';
+    activeSpaceLabel.textContent = (hasRoom && typeof hasCustomRoom === 'function' && hasCustomRoom()) 
+      ? (state.roomId.substring(0, 10) + '...') 
+      : 'No Room';
   }
   if (activeRoleLabel) {
     activeRoleLabel.textContent = (state.role === 'user2') ? 'User 2 (Partner)' : 'User 1 (Initiator)';
   }
+
+  // Dynamically toggle "Add my unlock passcode" vs "Change my unlock passcode"
+  if (changePinBtnTitle) {
+    changePinBtnTitle.textContent = hasPin ? 'Change My Unlock Passcode' : 'Add My Unlock Passcode';
+  }
+  if (changePinBtnSubtitle) {
+    changePinBtnSubtitle.textContent = hasPin 
+      ? 'Update your personal PIN without breaking room sync' 
+      : 'Set your personal PIN for this device';
+  }
+
   if (spaceModal) {
     spaceModal.classList.add('open');
   }
@@ -518,7 +536,7 @@ function initSpaceEvents() {
   const createSpaceBtn = document.getElementById('createSpaceBtn');
   const shareInviteBtn = document.getElementById('shareInviteBtn');
   const changePinBtn = document.getElementById('changePinBtn');
-  const resetPartnerBtn = document.getElementById('resetPartnerBtn');
+  const deleteRoomBtn = document.getElementById('deleteRoomBtn');
 
   const cancelSpacePromptBtn = document.getElementById('cancelSpacePromptBtn');
   const confirmSpacePromptBtn = document.getElementById('confirmSpacePromptBtn');
@@ -566,19 +584,25 @@ function initSpaceEvents() {
     });
   }
 
-  // 4. Partner Handshake Reset
-  if (resetPartnerBtn) {
-    resetPartnerBtn.addEventListener('click', async () => {
+  // 4. Delete Room & Disconnect Permanently
+  if (deleteRoomBtn) {
+    deleteRoomBtn.addEventListener('click', async () => {
+      const hasRoom = Boolean(state.roomId);
+      const confirmMsg = hasRoom
+        ? 'Permanently delete this room and all notes for both users? This cannot be undone.'
+        : 'Clear all local data and reset app?';
+
+      if (!confirm(confirmMsg)) {
+        return;
+      }
+
       try {
-        showToast('Creating partner re-pair handshake...');
-        const res = await createDisguisedInviteLink();
-        const copyText = res.url;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(copyText);
-          showToast('Copied partner reset link! Send it to your partner.');
-        } else {
-          prompt('Send this re-pair link to your partner to let them set a new passcode:', copyText);
+        closeSpaceSettingsModal();
+        showToast('Deleting room and disconnecting...');
+        if (typeof deleteAndDisconnectRoom === 'function') {
+          await deleteAndDisconnectRoom();
         }
+        showToast('Room deleted. App reset to No Room.');
       } catch (err) {
         showToast('Error: ' + err.message);
       }

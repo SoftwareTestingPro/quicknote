@@ -225,6 +225,54 @@ async function changePersonalPin(newPin) {
   state.activePin = newPin;
 }
 
+// Permanently delete room from Firebase and disconnect this device
+async function deleteAndDisconnectRoom() {
+  const currentRoomId = state.roomId;
+
+  // 1. Delete the room completely from Firebase if connected
+  if (currentRoomId && window.firebase && firebase.apps.length) {
+    try {
+      const db = firebase.database();
+      await db.ref('rooms/' + currentRoomId).remove();
+    } catch (err) {
+      console.warn('Firebase room remove notice:', err);
+    }
+  }
+
+  // 2. Wipe all local space credentials and saved messages
+  localStorage.removeItem(ROOM_STORAGE_KEY);
+  localStorage.removeItem(ROOM_SECRET_KEY);
+  localStorage.removeItem(USER_PIN_HASH_KEY);
+  localStorage.removeItem('qn_enc_key');
+  localStorage.removeItem('quick_note_role');
+  localStorage.removeItem('qn_pin_failed_attempts');
+  localStorage.removeItem('qn_pin_lockout_until');
+  if (currentRoomId) {
+    localStorage.removeItem('local_chat_' + currentRoomId);
+  }
+  localStorage.removeItem('local_chat_standalone');
+  sessionStorage.removeItem('qn_unlocked_draft');
+
+  // 3. Reset in-memory state back to clean Standalone No Room mode
+  state.roomId = null;
+  state.pinHash = null;
+  state.activePin = '';
+  state.role = 'user1';
+  state.unlocked = false;
+  state.messages = [];
+
+  // 4. Detach Firebase listeners & reset UI
+  if (typeof initFirebase === 'function') {
+    initFirebase();
+  }
+  if (typeof updateModeBadge === 'function') {
+    updateModeBadge();
+  }
+  if (typeof renderMessages === 'function') {
+    renderMessages();
+  }
+}
+
 // Reset/wipe local space data on this device
 function wipeLocalSpaceData() {
   localStorage.removeItem(ROOM_STORAGE_KEY);
