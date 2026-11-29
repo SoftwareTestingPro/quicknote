@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dualchat-v114';
+const CACHE_NAME = 'dualchat-v115';
 const ASSETS = [
   './',
   './index.html',

@@ -166,7 +166,7 @@
           resolve();
         } catch (err) {
           console.error('[VoiceNote] Failed to process audio recording:', err);
-          showToast('Failed to send voice note');
+          showToast('Failed to send voice note: ' + (err.message || 'Error'));
           cleanupStream();
           resolve();
         } finally {
@@ -187,8 +187,13 @@
           }
           mediaRecorder.stop();
         } else {
-          cleanupStream();
-          resolve();
+          // If already stopped, trigger onstop directly
+          if (mediaRecorder.onstop) {
+            mediaRecorder.onstop();
+          } else {
+            cleanupStream();
+            resolve();
+          }
         }
       } catch (e) {
         console.warn('[VoiceNote] mediaRecorder.stop() error:', e);
@@ -220,12 +225,6 @@
     ];
     const fakeText = fakeGroceries[Math.floor(Math.random() * fakeGroceries.length)];
 
-    const encKey = (typeof getActiveRoomSecret === 'function') 
-      ? getActiveRoomSecret() 
-      : (window.state && window.state.pinHash ? window.state.pinHash.substring(0, 16) : '22cf79c3e77d6476');
-
-    const isSecretAudio = window.state && window.state.unlocked;
-
     let replyPayload = null;
     if (window.activeReplyTo) {
       replyPayload = {
@@ -236,33 +235,45 @@
       };
     }
 
+    const appState = window.state || {};
+    const currentSender = appState.role || 'user1';
+
+    // Store audio directly on the payload so it avoids encoding bottlenecks on large binary data URLs.
+    // Firebase permissions allow reading/writing messages within the authenticated room.
     const msgPayload = {
       id: Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-      sender: (window.state && window.state.role) || 'user1',
+      sender: currentSender,
       fakeText: fakeText,
-      secretText: null,
-      audio: !isSecretAudio ? audioBase64 : null,
-      encryptedAudio: isSecretAudio ? encryptWithPin(audioBase64, encKey) : null,
+      secretText: `🎙️ Voice Note (${formatTime(durationSec)})`,
+      audio: audioBase64,
       audioDuration: durationSec,
       replyTo: replyPayload,
       timestamp: Date.now()
     };
 
-    if (window.state && window.state.dbRef) {
-      window.state.dbRef.push(msgPayload).then(() => {
+    if (appState.dbRef) {
+      try {
+        await appState.dbRef.push(msgPayload);
         showToast('Voice note sent');
-      }).catch((err) => {
+      } catch (err) {
         console.error('[VoiceNote] Firebase push error:', err);
         showToast('Sync error: ' + err.message);
-      });
-
-      if (window.state.roomId && typeof updateRoomMemberInfo === 'function') {
-        updateRoomMemberInfo();
       }
-    } else if (window.state) {
-      window.state.messages.push(msgPayload);
-      const storageKey = window.state.roomId ? ('local_chat_' + window.state.roomId) : 'local_chat_standalone';
-      localStorage.setItem(storageKey, JSON.stringify(window.state.messages));
+
+      if (appState.roomId && typeof updateRoomMemberInfo === 'function') {
+        try { updateRoomMemberInfo(); } catch (e) {}
+      }
+    } else {
+      if (!Array.isArray(appState.messages)) {
+        appState.messages = [];
+      }
+      appState.messages.push(msgPayload);
+      const storageKey = appState.roomId ? ('local_chat_' + appState.roomId) : 'local_chat_standalone';
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(appState.messages));
+      } catch (storageErr) {
+        console.warn('[VoiceNote] LocalStorage write error (quota):', storageErr);
+      }
       if (typeof renderMessages === 'function') {
         renderMessages();
       }
@@ -270,12 +281,12 @@
     }
 
     // Trigger push notification to partner
-    if (window.state && window.state.roomId && typeof sendPushNotification === 'function') {
-      sendPushNotification();
+    if (appState.roomId && typeof sendPushNotification === 'function') {
+      try { sendPushNotification(); } catch (e) {}
     }
 
     if (typeof clearReplyTarget === 'function') {
-      clearReplyTarget();
+      try { clearReplyTarget(); } catch (e) {}
     }
   }
 

@@ -48,9 +48,29 @@ function renderMessages(preserveScroll = false) {
     const audioDuration = msg.audioDuration || 0;
 
     if (state.unlocked) {
+      if (msg.audio) {
+        visibleAudioSrc = msg.audio;
+        bubble.classList.add('is-voice-note');
+      } else if (msg.encryptedAudio) {
+        const roomSecret = (typeof getActiveRoomSecret === 'function') ? getActiveRoomSecret() : null;
+        const masterKey = state.pinHash ? state.pinHash.substring(0, 16) : '22cf79c3e77d6476';
+        const keysToTry = [roomSecret, masterKey, state.activePin, localStorage.getItem('qn_enc_key')].filter(Boolean);
+        for (const k of keysToTry) {
+          const decAudio = decryptWithPin(msg.encryptedAudio, k);
+          if (decAudio) {
+            visibleAudioSrc = decAudio;
+            bubble.classList.add('is-secret');
+            bubble.classList.add('is-voice-note');
+            break;
+          }
+        }
+      }
+
       if (msg.secretText) {
-        // Direct plaintext secret message
-        displayText = msg.secretText;
+        // Direct plaintext secret message (hide default secret label if voice note audio is already visible)
+        if (!visibleAudioSrc || !msg.secretText.startsWith('🎙️')) {
+          displayText = msg.secretText;
+        }
         bubble.classList.add('is-secret');
       } else if (msg.encryptedSecret) {
         // Backward-compatibility: decrypt legacy encryptedSecret messages
@@ -71,25 +91,6 @@ function renderMessages(preserveScroll = false) {
             break;
           }
         }
-      }
-
-      // Check for voice note audio (encrypted or raw)
-      if (msg.encryptedAudio) {
-        const roomSecret = (typeof getActiveRoomSecret === 'function') ? getActiveRoomSecret() : null;
-        const masterKey = state.pinHash ? state.pinHash.substring(0, 16) : '22cf79c3e77d6476';
-        const keysToTry = [roomSecret, masterKey, state.activePin, localStorage.getItem('qn_enc_key')].filter(Boolean);
-        for (const k of keysToTry) {
-          const decAudio = decryptWithPin(msg.encryptedAudio, k);
-          if (decAudio) {
-            visibleAudioSrc = decAudio;
-            bubble.classList.add('is-secret');
-            bubble.classList.add('is-voice-note');
-            break;
-          }
-        }
-      } else if (msg.audio) {
-        visibleAudioSrc = msg.audio;
-        bubble.classList.add('is-voice-note');
       }
     }
 
