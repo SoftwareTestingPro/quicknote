@@ -128,19 +128,33 @@ function initFirebase() {
     state.callsRef = db.ref('rooms/' + state.roomId + '/calls');
     listenForIncomingCalls();
 
+    let isFirstLoad = true;
     state.dbRef.limitToLast(100).on('value', (snapshot) => {
       const isScrolledUp = (chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight) > 80;
       const shouldPreserve = isDeleting || isScrolledUp;
       isDeleting = false;
 
+      const previousCount = state.messages.length;
       state.messages = [];
+      let latestMsg = null;
+
       if (snapshot.exists()) {
         snapshot.forEach((child) => {
           const item = child.val();
           item.key = child.key;
           state.messages.push(item);
+          latestMsg = item;
         });
       }
+
+      // If a new message arrived from partner while document is hidden, show disguised notification
+      if (!isFirstLoad && latestMsg && latestMsg.sender !== state.role && state.messages.length > previousCount) {
+        if (document.hidden && typeof showDisguisedNotification === 'function') {
+          showDisguisedNotification();
+        }
+      }
+      isFirstLoad = false;
+
       if (connectionStatus) {
         connectionStatus.textContent = 'All notes synced';
         connectionStatus.style.color = 'var(--text-muted)';

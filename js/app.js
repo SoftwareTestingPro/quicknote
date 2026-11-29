@@ -367,14 +367,21 @@ function initChatEvents() {
         e.stopPropagation();
         attachPopupMenu.classList.remove('open');
         isSelectingMedia = true;
+        if (inactivityTimeout) clearTimeout(inactivityTimeout);
         imageCameraInput.click();
       });
 
       imageCameraInput.addEventListener('change', (e) => {
-        isSelectingMedia = false;
         const file = e.target.files && e.target.files[0];
         imageCameraInput.value = '';
-        if (file) handleImageSelected(file);
+        if (file) {
+          handleImageSelected(file);
+        }
+        // Keep isSelectingMedia true briefly while image is read/encrypted, then reset timer
+        setTimeout(() => {
+          isSelectingMedia = false;
+          resetInactivityTimer();
+        }, 1000);
       });
 
       imageCameraInput.addEventListener('cancel', () => {
@@ -388,14 +395,21 @@ function initChatEvents() {
         e.stopPropagation();
         attachPopupMenu.classList.remove('open');
         isSelectingMedia = true;
+        if (inactivityTimeout) clearTimeout(inactivityTimeout);
         imageGalleryInput.click();
       });
 
       imageGalleryInput.addEventListener('change', (e) => {
-        isSelectingMedia = false;
         const file = e.target.files && e.target.files[0];
         imageGalleryInput.value = '';
-        if (file) handleImageSelected(file);
+        if (file) {
+          handleImageSelected(file);
+        }
+        // Keep isSelectingMedia true briefly while image is read/encrypted, then reset timer
+        setTimeout(() => {
+          isSelectingMedia = false;
+          resetInactivityTimer();
+        }, 1000);
       });
 
       imageGalleryInput.addEventListener('cancel', () => {

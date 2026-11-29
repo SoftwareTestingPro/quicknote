@@ -262,7 +262,11 @@ function resetInactivityTimer() {
   if (inactivityTimeout) clearTimeout(inactivityTimeout);
   if (state.unlocked) {
     inactivityTimeout = setTimeout(() => {
-      // Don't auto-lock mid-call
+      // Don't auto-lock while selecting media (camera / gallery) or mid-call
+      if (isSelectingMedia) {
+        resetInactivityTimer();
+        return;
+      }
       if (!callState.isCallActive && !callState.currentCallId) {
         lockToDisguiseMode();
         showToast('App locked due to inactivity');
@@ -400,7 +404,6 @@ function initUI() {
 
   window.addEventListener('focus', () => {
     if (isSelectingMedia) {
-      setTimeout(() => { isSelectingMedia = false; }, 500);
       resetInactivityTimer();
       return;
     }
@@ -412,7 +415,7 @@ function initUI() {
 
   window.addEventListener('pageshow', () => {
     if (isSelectingMedia) {
-      setTimeout(() => { isSelectingMedia = false; }, 500);
+      resetInactivityTimer();
       return;
     }
     lockToDisguiseMode();
