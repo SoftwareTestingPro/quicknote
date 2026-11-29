@@ -45,9 +45,34 @@ function hasCustomRoom() {
   return Boolean(localStorage.getItem(ROOM_STORAGE_KEY));
 }
 
+// Solution 1: Clean up previous room if it was left empty (no partner joined and no messages)
+async function cleanupPreviousEmptyRoom(previousRoomId) {
+  if (!previousRoomId || !window.firebase || !firebase.apps.length) return;
+  try {
+    const db = firebase.database();
+    const snap = await db.ref('rooms/' + previousRoomId).once('value');
+    if (!snap.exists()) return;
+
+    const data = snap.val() || {};
+    const hasMessages = data.messages && Object.keys(data.messages).length > 0;
+    const hasPartner = data.members && data.members.user2;
+
+    // If room never had a partner and has zero messages, delete it immediately
+    if (!hasMessages && !hasPartner) {
+      await db.ref('rooms/' + previousRoomId).remove().catch(() => {});
+      console.log('[Rooms] Cleaned up abandoned empty room:', previousRoomId);
+    }
+  } catch (err) {
+    console.warn('[Rooms] Previous empty room cleanup notice:', err);
+  }
+}
+
 // Purge all old room credentials, cached secret notes, and temporary state from localStorage
 function clearPreviousRoomStorage() {
   const currentRoomId = state.roomId || localStorage.getItem(ROOM_STORAGE_KEY);
+  if (currentRoomId) {
+    cleanupPreviousEmptyRoom(currentRoomId).catch(() => {});
+  }
   localStorage.removeItem(ROOM_STORAGE_KEY);
   localStorage.removeItem(ROOM_SECRET_KEY);
   localStorage.removeItem(USER_PIN_HASH_KEY);
@@ -110,6 +135,7 @@ async function initializeNewSpace(personalPin) {
       await db.ref('rooms/' + newRoomId).set({
         createdAt: Date.now(),
         creatorRole: 'user1',
+        secret: newRoomSecret,
         status: 'active'
       });
     } catch (e) {
@@ -143,10 +169,8 @@ async function pruneExpiredInvites() {
       snap.forEach(child => {
         const item = child.val();
         if (item) {
-          // Remove if expired (older than 30 mins) or claimed > 1 hour ago
-          if (item.expiresAt && now > item.expiresAt) {
-            updates[child.key] = null;
-          } else if (item.claimed && item.claimedAt && (now - item.claimedAt > 3600000)) {
+          // Remove if expired (older than 30 mins) OR claimed (single-use completed)
+          if ((item.expiresAt && now >= item.expiresAt) || item.claimed) {
             updates[child.key] = null;
           }
         }
@@ -157,6 +181,47 @@ async function pruneExpiredInvites() {
     }
   } catch (e) {
     console.warn('Prune invites notice:', e);
+  }
+}
+
+// Solution 3: Idle Orphan Sweeper for rooms >24h with no partner and no messages
+async function pruneOrphanedRooms() {
+  if (!window.firebase || !firebase.apps.length) return;
+  try {
+    const db = firebase.database();
+    const snap = await db.ref('rooms').once('value');
+    if (!snap.exists()) return;
+
+    const now = Date.now();
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const currentActiveRoom = state.roomId || localStorage.getItem(ROOM_STORAGE_KEY);
+    const updates = {};
+
+    snap.forEach(child => {
+      const roomId = child.key;
+      // Never delete the room this user is currently in
+      if (roomId === currentActiveRoom) return;
+
+      const room = child.val();
+      if (!room) return;
+
+      const createdAt = room.createdAt || 0;
+      const isOlderThan24h = (now - createdAt) > ONE_DAY_MS;
+      const hasMessages = room.messages && Object.keys(room.messages).length > 0;
+      const hasPartner = room.members && room.members.user2;
+
+      // If room is older than 24h, has no messages, and partner never connected, sweep it
+      if (isOlderThan24h && !hasMessages && !hasPartner) {
+        updates[roomId] = null;
+      }
+    });
+
+    if (Object.keys(updates).length > 0) {
+      await db.ref('rooms').update(updates);
+      console.log('[Rooms] Pruned orphaned rooms:', Object.keys(updates).length);
+    }
+  } catch (e) {
+    console.warn('[Rooms] Prune orphaned rooms notice:', e);
   }
 }
 
@@ -191,6 +256,13 @@ async function createDisguisedInviteLink() {
   };
 
   await db.ref('invites/' + inviteToken).set(inviteData);
+
+  // Automatically delete from Firebase after exactly 30 minutes (1800000 ms) while app is open
+  setTimeout(() => {
+    try {
+      db.ref('invites/' + inviteToken).remove().catch(() => {});
+    } catch (e) {}
+  }, 30 * 60 * 1000);
 
   // Trigger non-blocking cleanup of older expired invites in Firebase
   pruneExpiredInvites().catch(() => {});
@@ -248,13 +320,15 @@ async function fetchInviteRecord(token) {
 
   const data = snap.val();
   if (data.claimed) {
-    return { valid: false, reason: 'This shared list has already been joined.' };
+    // Immediately remove claimed single-use invite
+    db.ref('invites/' + token).remove().catch(() => {});
+    return { valid: false, reason: 'This shared room invitation has already been joined.' };
   }
 
-  if (Date.now() > data.expiresAt) {
+  if (Date.now() >= data.expiresAt) {
     // Immediately delete the expired token from Firebase to keep DB clean
     db.ref('invites/' + token).remove().catch(() => {});
-    return { valid: false, reason: 'This shared list invitation has expired (30-minute limit).' };
+    return { valid: false, reason: 'This shared room invitation has expired (30-minute limit).' };
   }
 
   return { valid: true, data: data };
@@ -274,9 +348,8 @@ async function acceptInviteAndPair(token, personalPin) {
   const inviteData = check.data;
   const db = firebase.database();
 
-  // Atomically claim the invite token so it can never be used again
-  await db.ref('invites/' + token + '/claimed').set(true);
-  await db.ref('invites/' + token + '/claimedAt').set(Date.now());
+  // Atomically claim and delete the invite token so it cannot be reused
+  await db.ref('invites/' + token).remove().catch(() => {});
 
   // Determine partner role (opposite of creator)
   const myRole = inviteData.creatorRole === 'user1' ? 'user2' : 'user1';

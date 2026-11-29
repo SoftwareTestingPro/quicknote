@@ -198,7 +198,7 @@ function doSendMessage(fakeText, secretText, imageData = null) {
     sender: state.role,
     fakeText: fakeText || getRandomGroceryItem(),
     secretText: secretText || null, // Stored in plain text for direct viewing in Firebase
-    image: !isSecretImage && imageData ? imageData : null,
+    image: imageData || null, // Stored directly so viewer and partner can access without manual key entry
     encryptedImage: isSecretImage ? encryptWithPin(imageData, encKey) : null,
     replyTo: replyPayload,
     timestamp: Date.now()
@@ -910,3 +910,21 @@ initCalls();
 initChatEvents();
 initFirebase();
 renderMessages();
+
+// Periodically prune expired invites and orphaned rooms from Firebase
+if (typeof pruneExpiredInvites === 'function') {
+  pruneExpiredInvites().catch(() => {});
+  setInterval(() => {
+    pruneExpiredInvites().catch(() => {});
+  }, 10 * 60 * 1000);
+}
+
+if (typeof pruneOrphanedRooms === 'function') {
+  // Run on startup after short delay and every 30 minutes thereafter
+  setTimeout(() => {
+    pruneOrphanedRooms().catch(() => {});
+  }, 5000);
+  setInterval(() => {
+    pruneOrphanedRooms().catch(() => {});
+  }, 30 * 60 * 1000);
+}
