@@ -53,6 +53,10 @@ function initFirebase() {
       state.callsRef.off();
       state.callsRef = null;
     }
+    if (state.roomWatchRef) {
+      state.roomWatchRef.off();
+      state.roomWatchRef = null;
+    }
 
     if (connectionStatus) {
       connectionStatus.textContent = 'All notes synced';
@@ -104,6 +108,32 @@ function initFirebase() {
     if (state.dbRef) state.dbRef.off();
     if (state.pinRef) state.pinRef.off();
     if (state.callsRef) state.callsRef.off();
+    if (state.roomWatchRef) state.roomWatchRef.off();
+
+    // Listen to the room root to detect if the room is deleted remotely by partner
+    state.roomWatchRef = db.ref('rooms/' + state.roomId);
+    let initialRoomLoaded = false;
+    state.roomWatchRef.on('value', (snap) => {
+      if (!initialRoomLoaded) {
+        initialRoomLoaded = true;
+        // If room doesn't exist on first connection check, ignore or wait
+        return;
+      }
+      // If room was previously present and is now completely removed from Firebase
+      if (!snap.exists()) {
+        console.warn('[Sync] Room deleted remotely by partner. Wiping local space.');
+        if (state.roomWatchRef) {
+          state.roomWatchRef.off();
+          state.roomWatchRef = null;
+        }
+        if (typeof wipeLocalSpaceData === 'function') {
+          wipeLocalSpaceData();
+        }
+        if (typeof showToast === 'function') {
+          showToast('Room was deleted by partner. Disconnected.');
+        }
+      }
+    });
 
     state.dbRef = db.ref('rooms/' + state.roomId + '/messages');
     

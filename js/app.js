@@ -14,6 +14,7 @@ const state = {
   dbRef: null,
   pinRef: null,
   callsRef: null,
+  roomWatchRef: null,
   enteredPin: ''
 };
 

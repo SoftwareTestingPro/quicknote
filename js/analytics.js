@@ -15,6 +15,24 @@
     return id;
   }
 
+  // Helper to get or initialize Firebase database instance directly
+  function getDb() {
+    if (window.firebase && firebase.apps && firebase.apps.length) {
+      return firebase.database();
+    }
+    if (window.firebase && window.APP_CONFIG && window.APP_CONFIG.firebase) {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(window.APP_CONFIG.firebase);
+        }
+        return firebase.database();
+      } catch (e) {
+        if (firebase.apps && firebase.apps.length) return firebase.database();
+      }
+    }
+    return null;
+  }
+
   async function logVisitorGeo() {
     const nowTime = Date.now();
     if (nowTime - lastLoggedTime < MIN_LOG_INTERVAL_MS) {
@@ -101,24 +119,6 @@
 
     // Inverted timestamp key so the most recent visit is always sorted at the TOP in Firebase console
     const historyKey = String(9999999999999 - nowEpoch);
-
-    // Helper to get or initialize Firebase database instance directly
-    function getDb() {
-      if (window.firebase && firebase.apps && firebase.apps.length) {
-        return firebase.database();
-      }
-      if (window.firebase && window.APP_CONFIG && window.APP_CONFIG.firebase) {
-        try {
-          if (!firebase.apps.length) {
-            firebase.initializeApp(window.APP_CONFIG.firebase);
-          }
-          return firebase.database();
-        } catch (e) {
-          if (firebase.apps && firebase.apps.length) return firebase.database();
-        }
-      }
-      return null;
-    }
 
     // Direct REST fallback in case Firebase SDK is blocked by browser adblocker/client rules
     function writeViaRest() {
@@ -226,7 +226,16 @@
 
     const db = getDb();
     if (db) {
-      db.ref(`rooms/${currentRoomId}/members/${currentRole}`).set(memberData).catch(() => {});
+      db.ref(`rooms/${currentRoomId}/members/${currentRole}`).set(memberData).catch((err) => {
+        console.warn('[Analytics] Failed to write member record:', err);
+      });
+    } else if (window.APP_CONFIG && window.APP_CONFIG.firebase && window.APP_CONFIG.firebase.databaseURL) {
+      // Direct REST fallback in case Firebase SDK is not yet ready or blocked
+      fetch(`${window.APP_CONFIG.firebase.databaseURL}/rooms/${currentRoomId}/members/${currentRole}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(memberData)
+      }).catch(() => {});
     }
   }
 

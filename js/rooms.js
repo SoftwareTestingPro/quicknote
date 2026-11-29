@@ -315,14 +315,27 @@ async function deleteAndDisconnectRoom() {
 
 // Reset/wipe local space data on this device
 function wipeLocalSpaceData() {
+  const currentRoomId = state.roomId;
   localStorage.removeItem(ROOM_STORAGE_KEY);
   localStorage.removeItem(ROOM_SECRET_KEY);
   localStorage.removeItem(USER_PIN_HASH_KEY);
   localStorage.removeItem('qn_enc_key');
+  localStorage.removeItem('quick_note_role');
+  localStorage.removeItem('qn_pin_failed_attempts');
+  localStorage.removeItem('qn_pin_lockout_until');
+  if (currentRoomId) {
+    localStorage.removeItem('local_chat_' + currentRoomId);
+  }
+  localStorage.removeItem('local_chat_standalone');
+  sessionStorage.removeItem('qn_unlocked_draft');
+
   state.roomId = DEFAULT_FALLBACK_ROOM;
   state.pinHash = DEFAULT_FALLBACK_PIN_HASH;
   state.activePin = '';
+  state.role = 'user1';
   state.unlocked = false;
+  state.messages = [];
+
   if (typeof initFirebase === 'function') {
     initFirebase();
   }
