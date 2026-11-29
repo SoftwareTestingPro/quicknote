@@ -563,12 +563,18 @@ body {
   display: block;
 }
 
+#pinModal .modal-card {
+  max-width: 400px;
+  padding: 24px 20px;
+}
+
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 14px 18px;
+  width: 100%;
   max-width: 320px;
-  margin: 0 auto;
+  margin: 10px auto;
   transition: opacity 0.2s, pointer-events 0.2s;
 }
 
@@ -579,29 +585,45 @@ body {
 }
 
 .key-btn {
-  height: 52px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--glass-border);
+  width: 100%;
+  aspect-ratio: 1.35;
+  min-height: 56px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #fff;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.key-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .key-btn:active {
-  background: rgba(255, 255, 255, 0.18);
-  transform: scale(0.93);
+  background: rgba(255, 255, 255, 0.25);
+  transform: scale(0.94);
 }
 
 .key-btn.key-action {
-  aspect-ratio: auto;
-  font-size: 16px;
-  background: rgba(255, 255, 255, 0.08);
+  font-size: 18px;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.key-btn.key-action:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .modal-actions {
