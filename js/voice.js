@@ -150,8 +150,8 @@
           const mimeType = mediaRecorder.mimeType || 'audio/webm';
           const audioBlob = new Blob(audioChunks, { type: mimeType });
 
-          // Voice note too short (< 0.6 seconds)
-          if (audioBlob.size < 500 || (Date.now() - recordStartTime) < 600) {
+          // Voice note too short (< 0.4 seconds)
+          if (audioBlob.size < 200 || (Date.now() - recordStartTime) < 400) {
             showToast('Voice note too short');
             cleanupStream();
             resolve();
@@ -180,8 +180,18 @@
       };
 
       try {
-        mediaRecorder.stop();
+        if (mediaRecorder.state !== 'inactive') {
+          // Flush any pending timeslice buffers immediately
+          if (typeof mediaRecorder.requestData === 'function') {
+            try { mediaRecorder.requestData(); } catch (e) {}
+          }
+          mediaRecorder.stop();
+        } else {
+          cleanupStream();
+          resolve();
+        }
       } catch (e) {
+        console.warn('[VoiceNote] mediaRecorder.stop() error:', e);
         cleanupStream();
         resolve();
       }
@@ -239,7 +249,10 @@
     };
 
     if (window.state && window.state.dbRef) {
-      window.state.dbRef.push(msgPayload).catch((err) => {
+      window.state.dbRef.push(msgPayload).then(() => {
+        showToast('Voice note sent');
+      }).catch((err) => {
+        console.error('[VoiceNote] Firebase push error:', err);
         showToast('Sync error: ' + err.message);
       });
 
@@ -253,6 +266,7 @@
       if (typeof renderMessages === 'function') {
         renderMessages();
       }
+      showToast('Voice note saved');
     }
 
     // Trigger push notification to partner
@@ -418,33 +432,42 @@
     formatTime
   };
 
-  // Wire UI event listeners on DOM load
-  document.addEventListener('DOMContentLoaded', () => {
+  // Wire UI event listeners immediately or on DOMContentLoaded
+  function initVoiceUI() {
     const micBtn = document.getElementById('voiceMicBtn');
     const cancelBtn = document.getElementById('cancelVoiceBtn');
     const sendVoiceBtn = document.getElementById('sendVoiceBtn');
 
-    if (micBtn) {
+    if (micBtn && !micBtn.dataset.voiceBound) {
+      micBtn.dataset.voiceBound = 'true';
       micBtn.addEventListener('click', (e) => {
         e.preventDefault();
         startRecording();
       });
     }
 
-    if (cancelBtn) {
+    if (cancelBtn && !cancelBtn.dataset.voiceBound) {
+      cancelBtn.dataset.voiceBound = 'true';
       cancelBtn.addEventListener('click', (e) => {
         e.preventDefault();
         cancelRecording();
       });
     }
 
-    if (sendVoiceBtn) {
+    if (sendVoiceBtn && !sendVoiceBtn.dataset.voiceBound) {
+      sendVoiceBtn.dataset.voiceBound = 'true';
       sendVoiceBtn.addEventListener('click', (e) => {
         e.preventDefault();
         finishAndSendRecording();
       });
     }
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initVoiceUI);
+  } else {
+    initVoiceUI();
+  }
 
   // Pause audio on page unload or visibility change to background
   document.addEventListener('visibilitychange', () => {

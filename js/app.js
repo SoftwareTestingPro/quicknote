@@ -69,6 +69,7 @@ const cancelReplyBtn = document.getElementById('cancelReplyBtn');
 
 let activeReplyTo = null; // Holds { id, text, sender } when replying
 let isSelectingMedia = false; // Flag to prevent auto-locking when system camera/file picker opens
+window.isSelectingMedia = isSelectingMedia;
 
 // Reaction elements
 const reactionOverlay = document.getElementById('reactionOverlay');
