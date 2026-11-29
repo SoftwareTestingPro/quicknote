@@ -216,14 +216,10 @@
   async function sendVoiceNoteMessage(audioBase64, durationSec) {
     if (!audioBase64) return;
 
-    // Disguised fake grocery item note for plausible deniability
-    const fakeGroceries = [
-      'Call store for order status',
-      'Voice memo: pick up groceries',
-      'Check fresh bakery stock',
-      'Reminder: grocery items list'
-    ];
-    const fakeText = fakeGroceries[Math.floor(Math.random() * fakeGroceries.length)];
+    // Disguised fake grocery item note for plausible deniability (same as text and image notes)
+    const fakeText = (typeof getRandomGroceryItem === 'function') 
+      ? getRandomGroceryItem() 
+      : 'Milk 1L';
 
     const appState = (typeof state !== 'undefined') ? state : (window.state || {});
     const replyTarget = (typeof activeReplyTo !== 'undefined' && activeReplyTo) 
