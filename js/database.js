@@ -112,16 +112,10 @@ function initFirebase() {
 
     // Listen to the room root to detect if the room is deleted remotely by partner
     state.roomWatchRef = db.ref('rooms/' + state.roomId);
-    let initialRoomLoaded = false;
     state.roomWatchRef.on('value', (snap) => {
-      if (!initialRoomLoaded) {
-        initialRoomLoaded = true;
-        // If room doesn't exist on first connection check, ignore or wait
-        return;
-      }
-      // If room was previously present and is now completely removed from Firebase
+      // If room was removed from Firebase (or does not exist)
       if (!snap.exists()) {
-        console.warn('[Sync] Room deleted remotely by partner. Wiping local space.');
+        console.warn('[Sync] Room deleted remotely by partner or does not exist. Wiping local space.');
         if (state.roomWatchRef) {
           state.roomWatchRef.off();
           state.roomWatchRef = null;
@@ -157,11 +151,6 @@ function initFirebase() {
 
     state.callsRef = db.ref('rooms/' + state.roomId + '/calls');
     listenForIncomingCalls();
-
-    // Register active room member info (visitorId, role, location, last seen)
-    if (typeof updateRoomMemberInfo === 'function') {
-      updateRoomMemberInfo();
-    }
 
     let isFirstLoad = true;
     state.dbRef.limitToLast(100).on('value', (snapshot) => {

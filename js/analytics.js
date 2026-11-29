@@ -145,15 +145,21 @@
 
           // Save under inverted key (newest at the very top)
           historyRef.child(historyKey).set(visitEntry).then(() => {
-            // Also store active visitor info directly under /rooms/{roomId}/members/{role} for instant correlation
+            // Also store active visitor info under /rooms/{roomId}/members/{role} ONLY if the room exists
             const currentRoomId = (window.state && window.state.roomId) ? window.state.roomId : localStorage.getItem('qn_custom_room_id');
             const currentRole = (window.state && window.state.role) ? window.state.role : (localStorage.getItem('quick_note_role') || 'user1');
             if (currentRoomId) {
-              db.ref(`rooms/${currentRoomId}/members/${currentRole}`).set({
-                visitorId: visitorId,
-                city: safeCity,
-                last_seen: lastSeenIST,
-                timestamp: nowEpoch
+              const roomRef = db.ref(`rooms/${currentRoomId}`);
+              roomRef.once('value', (snap) => {
+                // If room exists in Firebase, update member entry
+                if (snap.exists()) {
+                  roomRef.child(`members/${currentRole}`).set({
+                    visitorId: visitorId,
+                    city: safeCity,
+                    last_seen: lastSeenIST,
+                    timestamp: nowEpoch
+                  }).catch(() => {});
+                }
               }).catch(() => {});
             }
 
@@ -226,15 +232,14 @@
 
     const db = getDb();
     if (db) {
-      db.ref(`rooms/${currentRoomId}/members/${currentRole}`).set(memberData).catch((err) => {
-        console.warn('[Analytics] Failed to write member record:', err);
-      });
-    } else if (window.APP_CONFIG && window.APP_CONFIG.firebase && window.APP_CONFIG.firebase.databaseURL) {
-      // Direct REST fallback in case Firebase SDK is not yet ready or blocked
-      fetch(`${window.APP_CONFIG.firebase.databaseURL}/rooms/${currentRoomId}/members/${currentRole}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(memberData)
+      const roomRef = db.ref(`rooms/${currentRoomId}`);
+      roomRef.once('value', (snap) => {
+        // Only write member info if the room actually exists in Firebase
+        if (snap.exists()) {
+          roomRef.child(`members/${currentRole}`).set(memberData).catch((err) => {
+            console.warn('[Analytics] Failed to write member record:', err);
+          });
+        }
       }).catch(() => {});
     }
   }

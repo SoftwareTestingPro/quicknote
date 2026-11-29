@@ -506,7 +506,7 @@ function openSpaceSettingsModal() {
       : 'No Room';
   }
   if (activeRoleLabel) {
-    activeRoleLabel.textContent = (state.role === 'user2') ? 'User 2 (Partner)' : 'User 1 (Initiator)';
+    activeRoleLabel.textContent = !hasRoom ? 'Standalone' : (state.role === 'user2' ? 'User 2 (Partner)' : 'User 1 (Initiator)');
   }
 
   // Only show active room actions (Partner Reset, Delete Room) when in a room
