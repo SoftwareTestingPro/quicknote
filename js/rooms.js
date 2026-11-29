@@ -67,6 +67,20 @@ async function initializeNewSpace(personalPin) {
   state.pinHash = pinHash;
   state.activePin = personalPin;
 
+  // Immediately initialize the room in Firebase Realtime Database
+  if (window.firebase && firebase.apps && firebase.apps.length) {
+    try {
+      const db = firebase.database();
+      await db.ref('rooms/' + newRoomId).set({
+        createdAt: Date.now(),
+        creatorRole: 'user1',
+        status: 'active'
+      });
+    } catch (e) {
+      console.warn('Room initial DB creation notice:', e);
+    }
+  }
+
   // Initialize Firebase listeners for new room
   if (typeof initFirebase === 'function') {
     initFirebase();

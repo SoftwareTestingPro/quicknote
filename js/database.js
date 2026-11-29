@@ -112,10 +112,19 @@ function initFirebase() {
 
     // Listen to the room root to detect if the room is deleted remotely by partner
     state.roomWatchRef = db.ref('rooms/' + state.roomId);
+    let initialSyncCompleted = false;
     state.roomWatchRef.on('value', (snap) => {
-      // If room was removed from Firebase (or does not exist)
-      if (!snap.exists()) {
-        console.warn('[Sync] Room deleted remotely by partner or does not exist. Wiping local space.');
+      // If room is confirmed to exist, note that initial sync succeeded
+      if (snap.exists()) {
+        initialSyncCompleted = true;
+        return;
+      }
+
+      // If room does not exist:
+      // If it existed previously and is now deleted, OR if on first check it's definitely missing
+      // (give a short 2.5s grace period on brand new creation in case network latency delays set())
+      if (initialSyncCompleted) {
+        console.warn('[Sync] Room deleted remotely by partner. Wiping local space.');
         if (state.roomWatchRef) {
           state.roomWatchRef.off();
           state.roomWatchRef = null;
@@ -126,6 +135,28 @@ function initFirebase() {
         if (typeof showToast === 'function') {
           showToast('Room was deleted by partner. Disconnected.');
         }
+      } else {
+        // First check returned null - verify after short delay before assuming partner deleted it
+        setTimeout(() => {
+          if (!state.roomId) return;
+          db.ref('rooms/' + state.roomId).once('value', (recheck) => {
+            if (!recheck.exists() && state.roomId) {
+              console.warn('[Sync] Room not found in database. Resetting space.');
+              if (state.roomWatchRef) {
+                state.roomWatchRef.off();
+                state.roomWatchRef = null;
+              }
+              if (typeof wipeLocalSpaceData === 'function') {
+                wipeLocalSpaceData();
+              }
+              if (typeof showToast === 'function') {
+                showToast('Room was deleted by partner. Disconnected.');
+              }
+            } else {
+              initialSyncCompleted = true;
+            }
+          });
+        }, 2500);
       }
     });
 
