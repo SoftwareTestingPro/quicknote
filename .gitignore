@@ -1,0 +1,10 @@
+# Local developer tools & security configs
+viewer.html
+database.rules.json
+.env
+js/config.js
+
+# Logs & temp files
+*.log
+.DS_Store
+Thumbs.db

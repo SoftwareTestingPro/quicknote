@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Quick Note",
+  "short_name": "Quick Note",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "background_color": "#0b0f19",
+  "theme_color": "#111827",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

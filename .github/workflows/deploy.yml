@@ -1,0 +1,59 @@
+name: Deploy QuickNote to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages'
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate js/config.js from GitHub Secrets
+        run: |
+          cat << 'EOF' > js/config.js
+          // Auto-generated during GitHub Actions build from repository secrets
+          window.APP_CONFIG = {
+            roomId: null,
+            pinHash: null,
+            vapidPublicKey: '${{ secrets.VAPID_PUBLIC_KEY || 'BHwTbrXXumIarIOftkyfx49NT0vsLDSbgx5npcHN4YLaQI01htGN42SYZOjkrPD-Rgrk7h9NZC1Qo1dhd0uiQ3Y' }}',
+            firebase: {
+              apiKey: "${{ secrets.FIREBASE_API_KEY }}",
+              authDomain: "${{ secrets.FIREBASE_AUTH_DOMAIN || 'quick-note-76c73.firebaseapp.com' }}",
+              databaseURL: "${{ secrets.FIREBASE_DATABASE_URL || 'https://quick-note-76c73-default-rtdb.asia-southeast1.firebasedatabase.app' }}",
+              projectId: "${{ secrets.FIREBASE_PROJECT_ID || 'quick-note-76c73' }}",
+              storageBucket: "${{ secrets.FIREBASE_STORAGE_BUCKET || 'quick-note-76c73.firebasestorage.app' }}",
+              messagingSenderId: "${{ secrets.FIREBASE_MESSAGING_SENDER_ID || '466787997120' }}",
+              appId: "${{ secrets.FIREBASE_APP_ID || '1:466787997120:web:0f52413aae5db0f49c6425' }}",
+              measurementId: "${{ secrets.FIREBASE_MEASUREMENT_ID || 'G-9TPXR6RMV9' }}"
+            }
+          };
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
