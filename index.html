@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=120">
+  <link rel="stylesheet" href="style.css?v=123">
   <!-- Google Tag Manager / Analytics -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP5S8MX3"></script>
   <script>
@@ -21,7 +21,7 @@
     gtag('js', new Date());
   </script>
   <!-- Config & Firebase SDKs -->
-  <script src="js/config.js?v=120"></script>
+  <script src="js/config.js?v=123"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
@@ -167,28 +167,21 @@
         <div class="pin-lockout-banner" id="pinLockoutBanner"></div>
 
         <div class="keypad" id="keypad">
-          <button class="key-btn" data-key="1">1</button>
-          <button class="key-btn" data-key="2">2</button>
-          <button class="key-btn" data-key="3">3</button>
-          <button class="key-btn" data-key="a">A</button>
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
 
-          <button class="key-btn" data-key="4">4</button>
-          <button class="key-btn" data-key="5">5</button>
-          <button class="key-btn" data-key="6">6</button>
-          <button class="key-btn" data-key="b">B</button>
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
 
-          <button class="key-btn" data-key="7">7</button>
-          <button class="key-btn" data-key="8">8</button>
-          <button class="key-btn" data-key="9">9</button>
-          <button class="key-btn" data-key="c">C</button>
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
 
-          <button class="key-btn" data-key="d">D</button>
-          <button class="key-btn" data-key="0">0</button>
-          <button class="key-btn" data-key="e">E</button>
-          <button class="key-btn" data-key="f">F</button>
-
-          <button class="key-btn key-action" id="keyClear">C</button>
-          <button class="key-btn key-action" id="keyBack">⌫</button>
+          <button type="button" class="key-btn key-action" id="keyClear">C</button>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button type="button" class="key-btn key-action" id="keyBack">⌫</button>
         </div>
 
         <div style="margin-top:10px; text-align:center;">
@@ -296,11 +289,11 @@
     <!-- Setup New Space / Set PIN Modal -->
     <div class="modal-overlay space-prompt-modal" id="spacePromptModal">
       <div class="modal-card">
-        <h3 id="spacePromptTitle">Set Passcode</h3>
-        <p class="space-modal-desc" id="spacePromptDesc">Enter your personal unlock passcode (min 4 chars)</p>
+        <h3 id="spacePromptTitle">Set 4-Digit PIN</h3>
+        <p class="space-modal-desc" id="spacePromptDesc">Enter your 4-digit unlock PIN (numbers only)</p>
         
         <div style="margin: 16px 0;">
-          <input type="password" id="spacePinInput" class="space-pin-input" placeholder="Enter new passcode..." autocomplete="off">
+          <input type="password" id="spacePinInput" class="space-pin-input" placeholder="••••" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="text-align: center; letter-spacing: 8px; font-size: 22px; font-weight: 600;">
         </div>
 
         <div class="modal-actions">
@@ -431,17 +424,17 @@
     </div>
 
   <!-- Modular App Scripts -->
-  <script src="js/analytics.js?v=120"></script>
-  <script src="js/crypto.js?v=120"></script>
-  <script src="js/rooms.js?v=120"></script>
-  <script src="js/grocery.js?v=120"></script>
-  <script src="js/ui.js?v=120"></script>
-  <script src="js/notifications.js?v=120"></script>
-  <script src="js/reactions.js?v=120"></script>
-  <script src="js/calls.js?v=120"></script>
-  <script src="js/voice.js?v=120"></script>
-  <script src="js/database.js?v=120"></script>
-  <script src="js/chat.js?v=120"></script>
-  <script src="js/app.js?v=120"></script>
+  <script src="js/analytics.js?v=123"></script>
+  <script src="js/crypto.js?v=123"></script>
+  <script src="js/rooms.js?v=123"></script>
+  <script src="js/grocery.js?v=123"></script>
+  <script src="js/ui.js?v=123"></script>
+  <script src="js/notifications.js?v=123"></script>
+  <script src="js/reactions.js?v=123"></script>
+  <script src="js/calls.js?v=123"></script>
+  <script src="js/voice.js?v=123"></script>
+  <script src="js/database.js?v=123"></script>
+  <script src="js/chat.js?v=123"></script>
+  <script src="js/app.js?v=123"></script>
 </body>
 </html>

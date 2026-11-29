@@ -477,6 +477,10 @@ body {
   pointer-events: auto;
 }
 
+.modal-overlay.space-prompt-modal {
+  z-index: 10005;
+}
+
 .modal-card {
   width: 100%;
   max-width: 380px;
@@ -561,8 +565,10 @@ body {
 
 .keypad {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 320px;
+  margin: 0 auto;
   transition: opacity 0.2s, pointer-events 0.2s;
 }
 
@@ -573,12 +579,12 @@ body {
 }
 
 .key-btn {
-  aspect-ratio: 1.25;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--glass-border);
   color: #fff;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -588,15 +594,13 @@ body {
 }
 
 .key-btn:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.18);
   transform: scale(0.93);
 }
 
 .key-btn.key-action {
-  grid-column: span 2;
   aspect-ratio: auto;
-  padding: 10px 0;
-  font-size: 15px;
+  font-size: 16px;
   background: rgba(255, 255, 255, 0.08);
 }
 

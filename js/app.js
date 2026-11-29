@@ -588,6 +588,12 @@ function openSpacePrompt(action, title, desc) {
 function closeSpacePrompt() {
   const promptModal = document.getElementById('spacePromptModal');
   if (promptModal) promptModal.classList.remove('open');
+  if (pendingPromptAction === 'join_space' && pendingInviteToken) {
+    const partnerJoinBanner = document.getElementById('partnerJoinBanner');
+    if (partnerJoinBanner) {
+      partnerJoinBanner.style.display = 'flex';
+    }
+  }
   pendingPromptAction = null;
 }
 
@@ -619,7 +625,7 @@ function initSpaceEvents() {
         if (!proceed) return;
       }
       closeSpaceSettingsModal();
-      openSpacePrompt('create_space', 'Create New Private Space', 'Choose your personal unlock passcode for this new space (min 4 characters)');
+      openSpacePrompt('create_space', 'Create New Private Space', 'Choose your 4-digit unlock PIN (0-9) for this new space');
     });
   }
 
@@ -813,10 +819,15 @@ function initSpaceEvents() {
 
   // Confirm Prompt Action
   if (confirmSpacePromptBtn && spacePinInput) {
+    // Restrict input to digits only as user types
+    spacePinInput.addEventListener('input', () => {
+      spacePinInput.value = spacePinInput.value.replace(/[^0-9]/g, '').slice(0, 4);
+    });
+
     const handleConfirm = async () => {
       const pinVal = spacePinInput.value.trim();
-      if (!pinVal || pinVal.length < 4) {
-        showToast('Passcode must be at least 4 characters');
+      if (!/^\d{4}$/.test(pinVal)) {
+        showToast('PIN must be exactly 4 digits (0-9)');
         spacePinInput.focus();
         return;
       }
@@ -829,7 +840,7 @@ function initSpaceEvents() {
         } else if (pendingPromptAction === 'change_pin') {
           await changePersonalPin(pinVal);
           closeSpacePrompt();
-          showToast('Personal passcode updated successfully!');
+          showToast('Personal 4-digit PIN updated successfully!');
         } else if (pendingPromptAction === 'join_space') {
           if (!pendingInviteToken) {
             throw new Error('No active invite found');
@@ -876,7 +887,10 @@ function initSpaceEvents() {
         const proceed = confirm('You are already connected to a private space. Joining this shared space will disconnect you from your current partner and switch you to the new space.\n\nDo you want to proceed?');
         if (!proceed) return;
       }
-      openSpacePrompt('join_space', 'Join Shared Note List', 'Set your personal passcode to join this space (min 4 characters)');
+      if (partnerJoinBanner) {
+        partnerJoinBanner.style.display = 'none';
+      }
+      openSpacePrompt('join_space', 'Join Shared Note Room', 'Set your 4-digit PIN (0-9) to join this room');
     });
   }
 
