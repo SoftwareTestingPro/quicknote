@@ -82,7 +82,7 @@ async function initializeNewSpace(personalPin) {
 async function createDisguisedInviteLink() {
   const roomId = getActiveRoomId();
   if (!roomId) {
-    throw new Error('Please create a private space first by tapping "Create New Private Space".');
+    throw new Error('Create a private space first');
   }
 
   if (!window.firebase || !firebase.apps.length) {

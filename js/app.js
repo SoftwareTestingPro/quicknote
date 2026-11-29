@@ -467,18 +467,18 @@ function initChatEvents() {
   initSpaceEvents();
 }
 
-let pendingPromptAction = null; // 'create_space' | 'change_pin' | 'join_space'
+let pendingPromptAction = null; // 'create_space' | 'join_space'
 let pendingInviteToken = null;
 
 function openSpaceSettingsModal() {
   const spaceModal = document.getElementById('spaceSettingsModal');
   const activeSpaceLabel = document.getElementById('activeSpaceLabel');
   const activeRoleLabel = document.getElementById('activeRoleLabel');
-  const changePinBtnTitle = document.getElementById('changePinBtnTitle');
-  const changePinBtnSubtitle = document.getElementById('changePinBtnSubtitle');
+  const shareInviteBtn = document.getElementById('shareInviteBtn');
+  const resetPartnerBtn = document.getElementById('resetPartnerBtn');
+  const deleteRoomBtn = document.getElementById('deleteRoomBtn');
 
   const hasRoom = Boolean(state.roomId);
-  const hasPin = Boolean(state.pinHash);
 
   if (activeSpaceLabel) {
     activeSpaceLabel.textContent = (hasRoom && typeof hasCustomRoom === 'function' && hasCustomRoom()) 
@@ -489,14 +489,12 @@ function openSpaceSettingsModal() {
     activeRoleLabel.textContent = (state.role === 'user2') ? 'User 2 (Partner)' : 'User 1 (Initiator)';
   }
 
-  // Dynamically toggle "Add my unlock passcode" vs "Change my unlock passcode"
-  if (changePinBtnTitle) {
-    changePinBtnTitle.textContent = hasPin ? 'Change My Unlock Passcode' : 'Add My Unlock Passcode';
+  // Only show active room actions (Partner Reset, Delete Room) when in a room
+  if (deleteRoomBtn) {
+    deleteRoomBtn.style.display = hasRoom ? 'flex' : 'none';
   }
-  if (changePinBtnSubtitle) {
-    changePinBtnSubtitle.textContent = hasPin 
-      ? 'Update your personal PIN without breaking room sync' 
-      : 'Set your personal PIN for this device';
+  if (resetPartnerBtn) {
+    resetPartnerBtn.style.display = hasRoom ? 'flex' : 'none';
   }
 
   if (spaceModal) {
@@ -535,7 +533,7 @@ function initSpaceEvents() {
   const closeSpaceSettingsBtn = document.getElementById('closeSpaceSettingsBtn');
   const createSpaceBtn = document.getElementById('createSpaceBtn');
   const shareInviteBtn = document.getElementById('shareInviteBtn');
-  const changePinBtn = document.getElementById('changePinBtn');
+  const resetPartnerBtn = document.getElementById('resetPartnerBtn');
   const deleteRoomBtn = document.getElementById('deleteRoomBtn');
 
   const cancelSpacePromptBtn = document.getElementById('cancelSpacePromptBtn');
@@ -576,11 +574,22 @@ function initSpaceEvents() {
     });
   }
 
-  // 3. Change Personal Unlock Passcode
-  if (changePinBtn) {
-    changePinBtn.addEventListener('click', () => {
-      closeSpaceSettingsModal();
-      openSpacePrompt('change_pin', 'Change Unlock Passcode', 'Enter your new personal unlock passcode (min 4 characters)');
+  // 3. Partner Handshake Reset (Partner generates re-pair link if one forgot PIN)
+  if (resetPartnerBtn) {
+    resetPartnerBtn.addEventListener('click', async () => {
+      try {
+        showToast('Creating partner re-pair handshake...');
+        const res = await createDisguisedInviteLink();
+        const copyText = res.url;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(copyText);
+          showToast('Copied partner reset link! Send it to your partner.');
+        } else {
+          prompt('Send this re-pair link to your partner to let them set a new passcode:', copyText);
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
     });
   }
 

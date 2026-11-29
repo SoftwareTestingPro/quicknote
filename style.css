@@ -664,6 +664,7 @@ body {
   padding: 8px 16px;
   border-radius: 20px;
   font-size: 12.5px;
+  line-height: 1.4;
   color: #fff;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
   pointer-events: none;
@@ -675,8 +676,6 @@ body {
   justify-content: center;
   text-align: center;
   gap: 8px;
-  white-space: nowrap;
-  width: max-content;
   max-width: calc(100% - 32px);
   box-sizing: border-box;
 }
