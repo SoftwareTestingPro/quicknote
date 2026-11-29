@@ -195,11 +195,16 @@ async function createDisguisedInviteLink() {
   // Trigger non-blocking cleanup of older expired invites in Firebase
   pruneExpiredInvites().catch(() => {});
 
-  // Build disguised URL
+  // Build disguised URL (ensure index.html is stripped so static hosts don't 404)
   const origin = window.location.origin;
+  let rawPath = window.location.pathname.replace(/\/index\.html$/i, '');
+  if (!rawPath.endsWith('/')) {
+    rawPath += '/';
+  }
+
   const baseUrl = (origin.includes('localhost') || origin.includes('127.0.0.1'))
     ? 'https://quicknote.futurelab.co.in/'
-    : origin + window.location.pathname;
+    : origin + rawPath;
 
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   const shareableUrl = `${cleanBase}?note=${inviteToken}`;
@@ -223,7 +228,8 @@ function getPendingInviteTokenFromUrl() {
 
 // Clean URL query params without triggering page reload
 function clearUrlInviteParams() {
-  const cleanUrl = window.location.origin + window.location.pathname;
+  const cleanPath = window.location.pathname.replace(/\/index\.html$/i, '');
+  const cleanUrl = window.location.origin + (cleanPath.endsWith('/') ? cleanPath : cleanPath + '/');
   window.history.replaceState({}, document.title, cleanUrl);
 }
 

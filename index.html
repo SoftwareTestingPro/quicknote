@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=118">
+  <link rel="stylesheet" href="style.css?v=120">
   <!-- Google Tag Manager / Analytics -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP5S8MX3"></script>
   <script>
@@ -21,7 +21,7 @@
     gtag('js', new Date());
   </script>
   <!-- Config & Firebase SDKs -->
-  <script src="js/config.js?v=118"></script>
+  <script src="js/config.js?v=120"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
@@ -310,15 +310,16 @@
       </div>
     </div>
 
-    <!-- Partner Join Banner (Shown when arriving via ?note=list_...) -->
-    <div class="partner-join-banner" id="partnerJoinBanner" style="display:none;">
-      <div class="join-banner-content">
-        <div class="join-banner-title">📝 Shared Note Collaboration</div>
-        <div class="join-banner-desc">Set your personal passcode to join and sync notes with your partner.</div>
-      </div>
-      <div class="join-banner-actions">
-        <button type="button" class="join-accept-btn" id="joinSpaceBtn">Join List</button>
-        <button type="button" class="join-dismiss-btn" id="dismissJoinBtn">&times;</button>
+    <!-- Partner Join Banner Modal (Shown when arriving via ?note=list_...) -->
+    <div class="partner-join-modal" id="partnerJoinBanner" style="display:none;">
+      <div class="partner-join-card">
+        <button type="button" class="join-dismiss-btn" id="dismissJoinBtn" aria-label="Close" title="Dismiss">&times;</button>
+        <div class="join-card-icon">🤝</div>
+        <div class="join-banner-title">Shared Room Invitation</div>
+        <div class="join-banner-desc">Your partner has invited you to connect and sync notes securely in a private room.</div>
+        <div class="join-card-actions">
+          <button type="button" class="join-accept-btn" id="joinSpaceBtn">Join Room</button>
+        </div>
       </div>
     </div>
 
@@ -430,17 +431,17 @@
     </div>
 
   <!-- Modular App Scripts -->
-  <script src="js/analytics.js?v=118"></script>
-  <script src="js/crypto.js?v=118"></script>
-  <script src="js/rooms.js?v=118"></script>
-  <script src="js/grocery.js?v=118"></script>
-  <script src="js/ui.js?v=118"></script>
-  <script src="js/notifications.js?v=118"></script>
-  <script src="js/reactions.js?v=118"></script>
-  <script src="js/calls.js?v=118"></script>
-  <script src="js/voice.js?v=118"></script>
-  <script src="js/database.js?v=118"></script>
-  <script src="js/chat.js?v=118"></script>
-  <script src="js/app.js?v=118"></script>
+  <script src="js/analytics.js?v=120"></script>
+  <script src="js/crypto.js?v=120"></script>
+  <script src="js/rooms.js?v=120"></script>
+  <script src="js/grocery.js?v=120"></script>
+  <script src="js/ui.js?v=120"></script>
+  <script src="js/notifications.js?v=120"></script>
+  <script src="js/reactions.js?v=120"></script>
+  <script src="js/calls.js?v=120"></script>
+  <script src="js/voice.js?v=120"></script>
+  <script src="js/database.js?v=120"></script>
+  <script src="js/chat.js?v=120"></script>
+  <script src="js/app.js?v=120"></script>
 </body>
 </html>
