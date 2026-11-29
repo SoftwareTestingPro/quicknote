@@ -17,6 +17,7 @@ const state = {
   roomWatchRef: null,
   enteredPin: ''
 };
+window.state = state;
 
 // WebRTC & Call State
 const callState = {
@@ -68,6 +69,7 @@ const replyPreviewThumb = document.getElementById('replyPreviewThumb');
 const cancelReplyBtn = document.getElementById('cancelReplyBtn');
 
 let activeReplyTo = null; // Holds { id, text, sender } when replying
+window.getActiveReplyTo = () => activeReplyTo;
 let isSelectingMedia = false; // Flag to prevent auto-locking when system camera/file picker opens
 window.isSelectingMedia = isSelectingMedia;
 
@@ -229,6 +231,7 @@ function doSendMessage(fakeText, secretText, imageData = null) {
   clearReplyTarget();
   fakeInput.focus();
 }
+window.doSendMessage = doSendMessage;
 
 // Image upload
 async function handleImageSelected(file) {

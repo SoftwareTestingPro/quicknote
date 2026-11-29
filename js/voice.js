@@ -225,17 +225,21 @@
     ];
     const fakeText = fakeGroceries[Math.floor(Math.random() * fakeGroceries.length)];
 
+    const appState = (typeof state !== 'undefined') ? state : (window.state || {});
+    const replyTarget = (typeof activeReplyTo !== 'undefined' && activeReplyTo) 
+      ? activeReplyTo 
+      : ((typeof window.getActiveReplyTo === 'function') ? window.getActiveReplyTo() : window.activeReplyTo);
+
     let replyPayload = null;
-    if (window.activeReplyTo) {
+    if (replyTarget) {
       replyPayload = {
-        id: window.activeReplyTo.id,
-        sender: window.activeReplyTo.sender,
-        fakeText: window.activeReplyTo.fakeText || 'Note',
-        text: window.activeReplyTo.text || null
+        id: replyTarget.id,
+        sender: replyTarget.sender,
+        fakeText: replyTarget.fakeText || 'Note',
+        text: replyTarget.text || null
       };
     }
 
-    const appState = window.state || {};
     const currentSender = appState.role || 'user1';
 
     // Store audio directly on the payload so it avoids encoding bottlenecks on large binary data URLs.
