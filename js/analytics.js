@@ -157,15 +157,20 @@
               }).catch(() => {});
             }
 
-            // Clean up history entries older than 7 days
+            // Clean up history entries older than 7 days (only prune if entries exist)
             const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
-            historyRef.orderByChild('timestamp').endAt(sevenDaysAgo).once('value', (snap) => {
+            historyRef.once('value', (snap) => {
               if (snap && snap.exists()) {
                 const updates = {};
                 snap.forEach((child) => {
-                  updates[child.key] = null;
+                  const val = child.val();
+                  if (val && val.timestamp && val.timestamp < sevenDaysAgo) {
+                    updates[child.key] = null;
+                  }
                 });
-                historyRef.update(updates).catch(() => {});
+                if (Object.keys(updates).length > 0) {
+                  historyRef.update(updates).catch(() => {});
+                }
               }
             }).catch(() => {});
           }).catch((err) => {
@@ -187,8 +192,47 @@
     writeToFirebase();
   }
 
-  // Expose global trigger for room changes
+  // Update room member record directly under /rooms/{roomId}/members/{role}
+  function updateRoomMemberInfo() {
+    const currentRoomId = (window.state && window.state.roomId) ? window.state.roomId : localStorage.getItem('qn_custom_room_id');
+    const currentRole = (window.state && window.state.role) ? window.state.role : (localStorage.getItem('quick_note_role') || 'user1');
+    if (!currentRoomId) return;
+
+    const visitorId = getOrCreateVisitorId();
+    let cached = null;
+    try {
+      cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    } catch (e) {}
+
+    const nowEpoch = Date.now();
+    const currentDate = new Date();
+    const lastSeenIST = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    }).format(currentDate);
+
+    const memberData = {
+      visitorId: visitorId,
+      city: (cached && cached.city) || 'Unknown',
+      last_seen: lastSeenIST,
+      timestamp: nowEpoch
+    };
+
+    const db = getDb();
+    if (db) {
+      db.ref(`rooms/${currentRoomId}/members/${currentRole}`).set(memberData).catch(() => {});
+    }
+  }
+
+  // Expose global triggers
   window.logVisitorGeo = logVisitorGeo;
+  window.updateRoomMemberInfo = updateRoomMemberInfo;
 
   // Run on page load
   if (document.readyState === 'complete') {

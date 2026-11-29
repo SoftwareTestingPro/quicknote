@@ -128,6 +128,11 @@ function initFirebase() {
     state.callsRef = db.ref('rooms/' + state.roomId + '/calls');
     listenForIncomingCalls();
 
+    // Register active room member info (visitorId, role, location, last seen)
+    if (typeof updateRoomMemberInfo === 'function') {
+      updateRoomMemberInfo();
+    }
+
     let isFirstLoad = true;
     state.dbRef.limitToLast(100).on('value', (snapshot) => {
       const isScrolledUp = (chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight) > 80;

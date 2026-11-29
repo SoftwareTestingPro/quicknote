@@ -166,6 +166,11 @@ function doSendMessage(fakeText, secretText, imageData = null) {
     state.dbRef.push(msgPayload).catch((err) => {
       showToast('Sync error: ' + err.message);
     });
+
+    // Ensure this user's visitor ID is recorded under /rooms/{roomId}/members/{role}
+    if (state.roomId && typeof updateRoomMemberInfo === 'function') {
+      updateRoomMemberInfo();
+    }
   } else {
     state.messages.push(msgPayload);
     const storageKey = state.roomId ? ('local_chat_' + state.roomId) : 'local_chat_standalone';

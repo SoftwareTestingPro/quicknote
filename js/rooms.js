@@ -81,6 +81,35 @@ async function initializeNewSpace(personalPin) {
   return { roomId: newRoomId, roomSecret: newRoomSecret };
 }
 
+// Clean up expired or already claimed invites from Firebase
+async function pruneExpiredInvites() {
+  if (!window.firebase || !firebase.apps.length) return;
+  try {
+    const db = firebase.database();
+    const snap = await db.ref('invites').once('value');
+    if (snap.exists()) {
+      const now = Date.now();
+      const updates = {};
+      snap.forEach(child => {
+        const item = child.val();
+        if (item) {
+          // Remove if expired (older than 30 mins) or claimed > 1 hour ago
+          if (item.expiresAt && now > item.expiresAt) {
+            updates[child.key] = null;
+          } else if (item.claimed && item.claimedAt && (now - item.claimedAt > 3600000)) {
+            updates[child.key] = null;
+          }
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        await db.ref('invites').update(updates);
+      }
+    }
+  } catch (e) {
+    console.warn('Prune invites notice:', e);
+  }
+}
+
 // Create a disguised 30-minute one-time collaboration link
 async function createDisguisedInviteLink() {
   const roomId = getActiveRoomId();
@@ -112,6 +141,9 @@ async function createDisguisedInviteLink() {
   };
 
   await db.ref('invites/' + inviteToken).set(inviteData);
+
+  // Trigger non-blocking cleanup of older expired invites in Firebase
+  pruneExpiredInvites().catch(() => {});
 
   // Build disguised URL
   const origin = window.location.origin;
@@ -164,6 +196,8 @@ async function fetchInviteRecord(token) {
   }
 
   if (Date.now() > data.expiresAt) {
+    // Immediately delete the expired token from Firebase to keep DB clean
+    db.ref('invites/' + token).remove().catch(() => {});
     return { valid: false, reason: 'This shared list invitation has expired (30-minute limit).' };
   }
 
