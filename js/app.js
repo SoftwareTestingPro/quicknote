@@ -571,6 +571,11 @@ function initSpaceEvents() {
   // 1. Create New Private Space
   if (createSpaceBtn) {
     createSpaceBtn.addEventListener('click', () => {
+      const hasRoom = Boolean(state.roomId && (typeof hasCustomRoom === 'function' ? hasCustomRoom() : true));
+      if (hasRoom) {
+        const proceed = confirm('You are already connected to a private space. Creating a new space will disconnect you from your current partner and start a fresh space.\n\nDo you want to proceed?');
+        if (!proceed) return;
+      }
       closeSpaceSettingsModal();
       openSpacePrompt('create_space', 'Create New Private Space', 'Choose your personal unlock passcode for this new space (min 4 characters)');
     });
@@ -698,6 +703,11 @@ function initSpaceEvents() {
 
   if (joinSpaceBtn) {
     joinSpaceBtn.addEventListener('click', () => {
+      const hasRoom = Boolean(state.roomId && (typeof hasCustomRoom === 'function' ? hasCustomRoom() : true));
+      if (hasRoom) {
+        const proceed = confirm('You are already connected to a private space. Joining this shared space will disconnect you from your current partner and switch you to the new space.\n\nDo you want to proceed?');
+        if (!proceed) return;
+      }
       openSpacePrompt('join_space', 'Join Shared Note List', 'Set your personal passcode to join this space (min 4 characters)');
     });
   }

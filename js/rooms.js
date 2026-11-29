@@ -45,11 +45,47 @@ function hasCustomRoom() {
   return Boolean(localStorage.getItem(ROOM_STORAGE_KEY));
 }
 
+// Purge all old room credentials, cached secret notes, and temporary state from localStorage
+function clearPreviousRoomStorage() {
+  const currentRoomId = state.roomId || localStorage.getItem(ROOM_STORAGE_KEY);
+  localStorage.removeItem(ROOM_STORAGE_KEY);
+  localStorage.removeItem(ROOM_SECRET_KEY);
+  localStorage.removeItem(USER_PIN_HASH_KEY);
+  localStorage.removeItem('qn_enc_key');
+  localStorage.removeItem('quick_note_role');
+  localStorage.removeItem('qn_pin_failed_attempts');
+  localStorage.removeItem('qn_pin_lockout_until');
+
+  if (currentRoomId) {
+    localStorage.removeItem('local_chat_' + currentRoomId);
+  }
+  localStorage.removeItem('local_chat_standalone');
+  sessionStorage.removeItem('qn_unlocked_draft');
+
+  // Purge any residual local_chat_* keys from previous rooms
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('local_chat_')) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch (e) {}
+
+  // Reset in-memory message buffer
+  state.messages = [];
+  state.unlocked = false;
+  state.activePin = '';
+}
+
 // Initialize a brand new private space (User 1 initiator)
 async function initializeNewSpace(personalPin) {
   if (!personalPin || personalPin.length < 4) {
     throw new Error('Passcode must be at least 4 characters');
   }
+
+  // Purge any previous room state/cache from localStorage before creating new space
+  clearPreviousRoomStorage();
 
   const newRoomId = generateSecureId('rm_', 16);
   const newRoomSecret = generateSecureId('', 24);
@@ -240,6 +276,9 @@ async function acceptInviteAndPair(token, personalPin) {
   const myRole = inviteData.creatorRole === 'user1' ? 'user2' : 'user1';
   const pinHash = await hashPin(personalPin);
 
+  // Purge any previous room state/cache from localStorage before joining new space
+  clearPreviousRoomStorage();
+
   // Store room and independent personal PIN locally
   localStorage.setItem(ROOM_STORAGE_KEY, inviteData.roomId);
   localStorage.setItem(ROOM_SECRET_KEY, inviteData.roomSecret);
@@ -329,19 +368,7 @@ async function deleteAndDisconnectRoom() {
 
 // Reset/wipe local space data on this device
 function wipeLocalSpaceData() {
-  const currentRoomId = state.roomId;
-  localStorage.removeItem(ROOM_STORAGE_KEY);
-  localStorage.removeItem(ROOM_SECRET_KEY);
-  localStorage.removeItem(USER_PIN_HASH_KEY);
-  localStorage.removeItem('qn_enc_key');
-  localStorage.removeItem('quick_note_role');
-  localStorage.removeItem('qn_pin_failed_attempts');
-  localStorage.removeItem('qn_pin_lockout_until');
-  if (currentRoomId) {
-    localStorage.removeItem('local_chat_' + currentRoomId);
-  }
-  localStorage.removeItem('local_chat_standalone');
-  sessionStorage.removeItem('qn_unlocked_draft');
+  clearPreviousRoomStorage();
 
   state.roomId = DEFAULT_FALLBACK_ROOM;
   state.pinHash = DEFAULT_FALLBACK_PIN_HASH;
