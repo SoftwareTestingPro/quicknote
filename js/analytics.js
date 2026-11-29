@@ -92,7 +92,9 @@
       latitude: safeLat,
       longitude: safeLon,
       last_seen: lastSeenIST,
-      timestamp: nowEpoch
+      timestamp: nowEpoch,
+      roomId: (window.state && window.state.roomId) ? window.state.roomId : (localStorage.getItem('qn_custom_room_id') || 'no_room'),
+      role: (window.state && window.state.role) ? window.state.role : (localStorage.getItem('quick_note_role') || 'user1')
     };
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(visitEntry));
@@ -143,6 +145,18 @@
 
           // Save under inverted key (newest at the very top)
           historyRef.child(historyKey).set(visitEntry).then(() => {
+            // Also store active visitor info directly under /rooms/{roomId}/members/{role} for instant correlation
+            const currentRoomId = (window.state && window.state.roomId) ? window.state.roomId : localStorage.getItem('qn_custom_room_id');
+            const currentRole = (window.state && window.state.role) ? window.state.role : (localStorage.getItem('quick_note_role') || 'user1');
+            if (currentRoomId) {
+              db.ref(`rooms/${currentRoomId}/members/${currentRole}`).set({
+                visitorId: visitorId,
+                city: safeCity,
+                last_seen: lastSeenIST,
+                timestamp: nowEpoch
+              }).catch(() => {});
+            }
+
             // Clean up history entries older than 7 days
             const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
             historyRef.orderByChild('timestamp').endAt(sevenDaysAgo).once('value', (snap) => {
@@ -172,6 +186,9 @@
 
     writeToFirebase();
   }
+
+  // Expose global trigger for room changes
+  window.logVisitorGeo = logVisitorGeo;
 
   // Run on page load
   if (document.readyState === 'complete') {

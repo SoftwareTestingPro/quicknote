@@ -74,6 +74,9 @@ async function initializeNewSpace(personalPin) {
   if (typeof syncPushRoleChange === 'function') {
     syncPushRoleChange();
   }
+  if (typeof logVisitorGeo === 'function') {
+    logVisitorGeo();
+  }
 
   return { roomId: newRoomId, roomSecret: newRoomSecret };
 }
@@ -210,6 +213,9 @@ async function acceptInviteAndPair(token, personalPin) {
   }
   if (typeof syncPushRoleChange === 'function') {
     syncPushRoleChange();
+  }
+  if (typeof logVisitorGeo === 'function') {
+    logVisitorGeo();
   }
 
   return { roomId: inviteData.roomId, role: myRole };
