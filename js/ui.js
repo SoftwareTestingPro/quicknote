@@ -178,6 +178,9 @@ function updateModeBadge() {
     lockLabel.textContent = 'Premium Active';
     fakeInput.placeholder = 'Type secret note...';
     if (callBtn) callBtn.classList.remove('hidden');
+    if (window.voiceMicBtn) window.voiceMicBtn.classList.remove('hidden');
+    const micEl = document.getElementById('voiceMicBtn');
+    if (micEl) micEl.classList.remove('hidden');
   } else {
     document.body.classList.remove('is-unlocked');
     modeBadge.className = 'mode-badge locked';
@@ -185,6 +188,9 @@ function updateModeBadge() {
     lockLabel.textContent = 'Go Premium';
     fakeInput.placeholder = 'Enter a note...';
     if (callBtn) callBtn.classList.add('hidden');
+    if (window.voiceMicBtn) window.voiceMicBtn.classList.add('hidden');
+    const micEl = document.getElementById('voiceMicBtn');
+    if (micEl) micEl.classList.add('hidden');
     // If locked while in a call or incoming call, safely end/decline
     if (callState.isCallActive || callState.currentCallId) {
       endCall();

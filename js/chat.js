@@ -41,9 +41,11 @@ function renderMessages(preserveScroll = false) {
     bubble.setAttribute('data-id', msg.id || '');
     if (msg.key) bubble.setAttribute('data-key', msg.key);
 
-    // Decide what text/image to show
+    // Decide what text/image/audio to show
     let displayText = state.unlocked ? '' : msg.fakeText;
     let visibleImageSrc = null;
+    let visibleAudioSrc = null;
+    const audioDuration = msg.audioDuration || 0;
 
     if (state.unlocked) {
       if (msg.secretText) {
@@ -69,6 +71,25 @@ function renderMessages(preserveScroll = false) {
             break;
           }
         }
+      }
+
+      // Check for voice note audio (encrypted or raw)
+      if (msg.encryptedAudio) {
+        const roomSecret = (typeof getActiveRoomSecret === 'function') ? getActiveRoomSecret() : null;
+        const masterKey = state.pinHash ? state.pinHash.substring(0, 16) : '22cf79c3e77d6476';
+        const keysToTry = [roomSecret, masterKey, state.activePin, localStorage.getItem('qn_enc_key')].filter(Boolean);
+        for (const k of keysToTry) {
+          const decAudio = decryptWithPin(msg.encryptedAudio, k);
+          if (decAudio) {
+            visibleAudioSrc = decAudio;
+            bubble.classList.add('is-secret');
+            bubble.classList.add('is-voice-note');
+            break;
+          }
+        }
+      } else if (msg.audio) {
+        visibleAudioSrc = msg.audio;
+        bubble.classList.add('is-voice-note');
       }
     }
 
@@ -196,6 +217,28 @@ function renderMessages(preserveScroll = false) {
       `;
     }
 
+    if (visibleAudioSrc) {
+      const timeFmt = (window.VoiceNote && window.VoiceNote.formatTime) ? window.VoiceNote.formatTime(audioDuration) : '0:00';
+      contentHtml += `
+        <div class="voice-player-widget" data-audio-id="${escapeHTML(msg.id || '')}">
+          <button type="button" class="voice-player-btn" aria-label="Play voice note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </button>
+          <div class="voice-player-track">
+            <div class="voice-player-progress-bar">
+              <div class="voice-player-progress-fill"></div>
+            </div>
+            <div class="voice-player-meta">
+              <span class="voice-player-time">${timeFmt}</span>
+              <span class="voice-player-icon">🎙️</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     // Render reactions only when unlocked
     if (state.unlocked && msg.reactions && typeof msg.reactions === 'object') {
       const counts = {};
@@ -248,6 +291,29 @@ function renderMessages(preserveScroll = false) {
         e.stopPropagation();
         openLightbox(visibleImageSrc);
       });
+    }
+
+    // Voice player events
+    const voiceWidget = bubble.querySelector('.voice-player-widget');
+    if (voiceWidget && visibleAudioSrc && window.VoiceNote) {
+      const playBtn = voiceWidget.querySelector('.voice-player-btn');
+      const progressFill = voiceWidget.querySelector('.voice-player-progress-fill');
+      const timeEl = voiceWidget.querySelector('.voice-player-time');
+      const progressBar = voiceWidget.querySelector('.voice-player-progress-bar');
+
+      if (playBtn) {
+        playBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.VoiceNote.playVoiceNote(visibleAudioSrc, playBtn, progressFill, timeEl, audioDuration);
+        });
+      }
+
+      if (progressBar) {
+        progressBar.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.VoiceNote.seekAudio(e, progressBar, audioDuration);
+        });
+      }
     }
 
     // Red delete background shown when swiping right

@@ -376,6 +376,7 @@ body {
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   flex-shrink: 0;
+  position: relative;
 }
 
 .compose-box {
@@ -424,6 +425,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 6px;
   margin-top: 4px;
 }
 
@@ -745,7 +747,8 @@ body {
   transform: scale(0.95);
 }
 
-.call-btn.hidden {
+.call-btn.hidden,
+.voice-mic-btn.hidden {
   display: none !important;
 }
 
@@ -1831,4 +1834,241 @@ body.is-unlocked .attach-menu-wrapper {
   line-height: 1;
   cursor: pointer;
   padding: 4px;
+}
+
+/* ========================================================
+   Voice Note Messaging & WhatsApp-Style Player Styles
+   ======================================================== */
+.voice-mic-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s, transform 0.15s;
+  margin-right: 2px;
+}
+
+.voice-mic-btn:hover {
+  color: var(--accent);
+  background: rgba(99, 102, 241, 0.12);
+  transform: scale(1.08);
+}
+
+.voice-mic-btn:active {
+  transform: scale(0.92);
+}
+
+/* Recording Overlay inside Compose Box */
+.voice-recording-overlay {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  right: 14px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #0f172a;
+  border-radius: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.15);
+  animation: recFadeIn 0.2s ease-out;
+}
+
+@keyframes recFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.voice-rec-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #ef4444;
+  animation: pulseDot 1s infinite alternate;
+}
+
+@keyframes pulseDot {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.3; transform: scale(0.75); }
+}
+
+.voice-rec-time {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-rec-waveform {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+
+.voice-rec-waveform span {
+  width: 3px;
+  background-color: #ef4444;
+  border-radius: 2px;
+  animation: waveAnim 0.8s ease-in-out infinite alternate;
+}
+
+.voice-rec-waveform span:nth-child(1) { height: 6px; animation-delay: 0.1s; }
+.voice-rec-waveform span:nth-child(2) { height: 14px; animation-delay: 0.3s; }
+.voice-rec-waveform span:nth-child(3) { height: 18px; animation-delay: 0.5s; }
+.voice-rec-waveform span:nth-child(4) { height: 10px; animation-delay: 0.2s; }
+.voice-rec-waveform span:nth-child(5) { height: 8px; animation-delay: 0.4s; }
+
+@keyframes waveAnim {
+  0% { transform: scaleY(0.4); }
+  100% { transform: scaleY(1.2); }
+}
+
+.voice-rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-cancel-btn {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.voice-cancel-btn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  transform: scale(1.06);
+}
+
+.voice-send-btn {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.35);
+}
+
+.voice-send-btn:hover {
+  transform: scale(1.08);
+}
+
+.voice-send-btn:active {
+  transform: scale(0.92);
+}
+
+/* Chat Voice Player Widget */
+.voice-player-widget {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  min-width: 210px;
+  max-width: 280px;
+  user-select: none;
+}
+
+.voice-player-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #ffffff;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.msg-row-me .voice-player-btn {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.voice-player-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(1.06);
+}
+
+.voice-player-btn:active {
+  transform: scale(0.94);
+}
+
+.voice-player-btn svg {
+  transition: transform 0.1s;
+}
+
+.voice-player-track {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.voice-player-progress-bar {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.voice-player-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: #60a5fa;
+  border-radius: 4px;
+  transition: width 0.1s linear;
+}
+
+.msg-row-me .voice-player-progress-fill {
+  background: #ffffff;
+}
+
+.voice-player-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-player-icon {
+  font-size: 12px;
+  opacity: 0.8;
 }

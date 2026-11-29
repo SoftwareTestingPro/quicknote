@@ -87,6 +87,7 @@ const panicScreen = document.getElementById('panicScreen');
 const exitPanicBtn = document.getElementById('exitPanicBtn');
 const privacyShield = document.getElementById('privacyShield');
 const callBtn = document.getElementById('callBtn');
+const voiceMicBtn = document.getElementById('voiceMicBtn');
 const callOverlay = document.getElementById('callOverlay');
 const callAvatar = document.getElementById('callAvatar');
 const callTitle = document.getElementById('callTitle');
@@ -105,10 +106,47 @@ const callModePillIcon = document.getElementById('callModePillIcon');
 const callModePillText = document.getElementById('callModePillText');
 const remoteAudio = document.getElementById('remoteAudio');
 
-// Register Service Worker
+// Register Service Worker with Auto-Update on App Launch & Focus
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch((err) => {
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    // Check for updates every time user focuses/reopens the app
+    const checkForUpdates = () => {
+      reg.update().catch(() => {});
+    };
+
+    window.addEventListener('focus', checkForUpdates);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkForUpdates();
+      }
+    });
+
+    // Check periodically every 15 minutes if app remains open
+    setInterval(checkForUpdates, 15 * 60 * 1000);
+
+    // If an updated worker is waiting or installs, trigger reload
+    reg.addEventListener('updatefound', () => {
+      const newWorker = reg.installing;
+      if (newWorker) {
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            console.log('[PWA] New version installed. Updating...');
+            window.location.reload();
+          }
+        });
+      }
+    });
+  }).catch((err) => {
     console.log('SW registration note:', err);
+  });
+
+  // Listen for controlling service worker changes
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
   });
 }
 
@@ -639,6 +677,32 @@ function initSpaceEvents() {
         showToast('Room deleted. App reset to No Room.');
       } catch (err) {
         showToast('Error: ' + err.message);
+      }
+    });
+  }
+
+  // 5. Force Update / Sync Latest Version
+  const forceUpdateAppBtn = document.getElementById('forceUpdateAppBtn');
+  if (forceUpdateAppBtn) {
+    forceUpdateAppBtn.addEventListener('click', async () => {
+      showToast('Checking for latest updates...');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.unregister();
+          }
+        }
+        showToast('Updating to latest version...');
+        setTimeout(() => {
+          window.location.reload(true);
+        }, 500);
+      } catch (e) {
+        window.location.reload(true);
       }
     });
   }
