@@ -62,11 +62,18 @@ exports.onMessageCreated = functions.database
       title: 'Quick Note',
       body: 'Quick list has an update for you',
       icon: 'icon-192.png',
-      badge: 'icon-192.png'
+      badge: 'icon-192.png',
+      tag: 'quick-note-update',
+      url: '/'
     });
 
+    const pushOptions = {
+      TTL: 60 * 60 * 24, // 24 hours
+      urgency: 'high'
+    };
+
     try {
-      await webPush.sendNotification(pushSubscription, payload);
+      await webPush.sendNotification(pushSubscription, payload, pushOptions);
       console.log(`Disguised notification successfully delivered to [${targetUser}].`);
     } catch (err) {
       console.error(`Failed to dispatch web push to [${targetUser}]:`, err);

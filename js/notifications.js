@@ -1,163 +1,153 @@
-// Push Notification Service Module
-// Zero accounts, zero cost, completely free.
-// Uses Web Push Protocol + high-priority notification delivery with standard PWA integration.
-// Disguised notifications: Never exposes private messages or sender identity.
+// Native W3C Web Push Notification Module (iOS 16.4+ & Android PWA)
+// Zero 3rd party apps, zero accounts.
+// Subscribes via standard Apple/Google Push Services (push.apple.com / fcm.googleapis.com)
+// and synchronizes subscription endpoint to Firebase RTDB (/rooms/{roomId}/push_tokens/{role}).
 
-let ntfyEventSource = null;
-let currentListenTopic = null;
+// Convert URL-safe base64 string to Uint8Array for applicationServerKey
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
 
-// Determine stable public application root URL for PWA standalone launching
-function getAppUrl() {
-  const origin = window.location.origin;
-  if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-    return 'https://quicknote.futurelab.co.in/';
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
   }
-  return origin + '/';
+  return outputArray;
 }
 
-// Generate topic name for a given room and user role
-function getNtfyTopic(roomId, role) {
-  const safeRoom = (roomId || 'our-secret-space').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-  const safeRole = role || 'user1';
-  return `qn_${safeRoom}_${safeRole}`;
+// Check if device is iOS and running inside standalone PWA mode
+function getIOSPushStatus() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  return { isIOS, isStandalone };
 }
 
-// Topic this device listens to
-function getMyTopic() {
-  const roomId = state.roomId || 'our-secret-space';
-  const role = state.role || 'user1';
-  return getNtfyTopic(roomId, role);
-}
+// Subscribe current device to standard W3C Web Push and register to Firebase
+async function subscribeDeviceToPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    console.warn('Push messaging is not supported in this browser.');
+    return null;
+  }
 
-// Partner's topic to send notifications to
-function getPartnerTopic() {
-  const roomId = state.roomId || 'our-secret-space';
-  const role = state.role || 'user1';
-  const partnerRole = role === 'user1' ? 'user2' : 'user1';
-  return getNtfyTopic(roomId, partnerRole);
-}
+  // On iOS, Web Push is ONLY supported when installed to Home Screen (iOS 16.4+)
+  const { isIOS, isStandalone } = getIOSPushStatus();
+  if (isIOS && !isStandalone) {
+    showToast('On iPhone, tap Share ⬆️ and "Add to Home Screen" to enable alerts');
+    return null;
+  }
 
-// Send disguised push notification to partner
-// Sends click target and view action to instruct Android/iOS PWA to capture and focus standalone app
-async function sendPushNotification() {
   try {
-    const topic = getPartnerTopic();
-    const appUrl = getAppUrl();
+    const reg = await navigator.serviceWorker.ready;
+    const vapidKey = (window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey) || 'BHwTbrXXumIarIOftkyfx49NT0vsLDSbgx5npcHN4YLaQI01htGN42SYZOjkrPD-Rgrk7h9NZC1Qo1dhd0uiQ3Y';
 
-    await fetch(`https://ntfy.sh/${topic}`, {
-      method: 'POST',
-      body: 'Quick list has an update for you',
-      headers: {
-        'Title': 'Quick Note',
-        'Priority': 'urgent',
-        'Tags': 'memo',
-        'Click': appUrl,
-        'Actions': `view, Open Note, ${appUrl}, clear=true`
-      }
-    });
-  } catch (err) {
-    console.warn('Failed to dispatch notification relay:', err);
-  }
-}
-
-// Display native disguised notification directly through our own Service Worker
-function showDisguisedNotification() {
-  if (Notification.permission !== 'granted') return;
-
-  const title = 'Quick Note';
-  const options = {
-    body: 'Quick list has an update for you',
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
-    tag: 'quick-note-update',
-    renotify: true,
-    vibrate: [150, 80, 150],
-    data: {
-      url: '/'
+    let subscription = await reg.pushManager.getSubscription();
+    if (!subscription) {
+      const convertedVapidKey = urlBase64ToUint8Array(vapidKey);
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: convertedVapidKey
+      });
     }
-  };
 
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-    navigator.serviceWorker.ready.then((reg) => {
-      reg.showNotification(title, options);
-    }).catch(() => {
-      try { new Notification(title, options); } catch (e) {}
-    });
-  } else {
-    try {
-      new Notification(title, options);
-    } catch (e) {}
+    if (subscription) {
+      await savePushSubscriptionToFirebase(subscription);
+      return subscription;
+    }
+  } catch (err) {
+    console.warn('Web Push subscription failed:', err);
   }
+  return null;
 }
 
-// Connect to high-priority stream when app is foregrounded or backgrounded
-function connectNotificationStream() {
-  const topic = getMyTopic();
-  if (ntfyEventSource && currentListenTopic === topic) return;
-
-  if (ntfyEventSource) {
-    try { ntfyEventSource.close(); } catch (e) {}
-    ntfyEventSource = null;
-  }
-
-  currentListenTopic = topic;
+// Save subscription to Firebase under current room and role
+async function savePushSubscriptionToFirebase(subscription) {
+  if (!state.roomId || !state.role) return;
+  if (!window.firebase || !firebase.apps.length) return;
 
   try {
-    ntfyEventSource = new EventSource(`https://ntfy.sh/${topic}/sse`);
-    ntfyEventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.event === 'message') {
-          // If the app is hidden or backgrounded, display disguised notification through SW
-          if (document.hidden) {
-            showDisguisedNotification();
-          }
-        }
-      } catch (e) {}
+    const db = firebase.database();
+    const rawSub = subscription.toJSON();
+    const subRecord = {
+      endpoint: rawSub.endpoint,
+      keys: {
+        p256dh: rawSub.keys.p256dh,
+        auth: rawSub.keys.auth
+      },
+      updatedAt: Date.now()
     };
 
-    ntfyEventSource.onerror = () => {
-      // Automatic reconnection handled by browser EventSource
-    };
+    await db.ref(`rooms/${state.roomId}/push_tokens/${state.role}`).set(subRecord);
+    console.log(`Push subscription registered for [${state.role}] in room [${state.roomId}]`);
   } catch (err) {
-    console.warn('EventSource listener error:', err);
+    console.warn('Failed to save push subscription to Firebase:', err);
   }
 }
 
-// Initialize notification permissions and listener
+// Remove subscription from Firebase (e.g. when leaving room or deleting room)
+async function removePushSubscriptionFromFirebase() {
+  if (!state.roomId || !state.role) return;
+  if (!window.firebase || !firebase.apps.length) return;
+
+  try {
+    const db = firebase.database();
+    await db.ref(`rooms/${state.roomId}/push_tokens/${state.role}`).remove();
+  } catch (err) {}
+}
+
+// One-Click User Setup for OS-level background alerts
+async function openBackgroundPushSetup() {
+  const { isIOS, isStandalone } = getIOSPushStatus();
+
+  if (isIOS && !isStandalone) {
+    alert('iPhone Setup:\n\n1. In Safari, tap the Share button ⬆️\n2. Select "Add to Home Screen"\n3. Open QuickNote from your Home Screen to enable closed-app alerts.');
+    return;
+  }
+
+  try {
+    if (!('Notification' in window)) {
+      showToast('Notifications not supported on this browser');
+      return;
+    }
+
+    showToast('Enabling closed-app alerts...');
+    const permission = await Notification.requestPermission();
+    if (permission === 'granted') {
+      const sub = await subscribeDeviceToPush();
+      if (sub) {
+        showToast('Closed-app alerts active!');
+      } else {
+        showToast('Alerts enabled on device');
+      }
+    } else {
+      showToast('Permission denied. Please allow notifications in device settings.');
+    }
+  } catch (err) {
+    showToast('Failed to enable: ' + err.message);
+  }
+}
+
+// Initialize notification listeners on startup
 async function initNotifications() {
   if (!('Notification' in window)) return;
 
-  if (Notification.permission === 'default') {
-    const requestPerm = async () => {
-      try {
-        await Notification.requestPermission();
-      } catch (e) {}
-      window.removeEventListener('pointerdown', requestPerm);
-      window.removeEventListener('keydown', requestPerm);
-      connectNotificationStream();
-    };
-    window.addEventListener('pointerdown', requestPerm, { once: true });
-    window.addEventListener('keydown', requestPerm, { once: true });
-  } else if (Notification.permission === 'granted') {
-    connectNotificationStream();
+  if (Notification.permission === 'granted' && state.roomId) {
+    subscribeDeviceToPush().catch(() => {});
   }
 }
 
-// Synchronize notification topic when user role switches (user1 <-> user2)
+// Synchronize push role change when room or role updates
 function syncPushRoleChange() {
-  connectNotificationStream();
+  if (state.roomId && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    subscribeDeviceToPush().catch(() => {});
+  }
 }
 
-// 1-Click setup for OS-level background push when app is completely closed
-async function openBackgroundPushSetup() {
-  try {
-    if ('Notification' in window && Notification.permission !== 'granted') {
-      await Notification.requestPermission();
-    }
-  } catch (e) {}
-
-  const topic = getMyTopic();
-  const url = `https://ntfy.sh/${topic}`;
-  window.open(url, '_blank');
+// Send push notification trigger (Cloud Function handles this on message create,
+// but client can also directly trigger push for instant delivery fallback)
+async function sendPushNotification() {
+  // Handled automatically server-side by Firebase Cloud Function (functions/index.js)
+  // on message creation, delivering directly to Apple Push / FCM endpoints.
 }

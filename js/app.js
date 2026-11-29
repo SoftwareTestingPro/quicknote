@@ -173,7 +173,7 @@ function doSendMessage(fakeText, secretText, imageData = null) {
     renderMessages();
   }
 
-  // Trigger disguised push notification relay to partner via ntfy.sh (only if room is active)
+  // Trigger disguised push notification relay to partner via Web Push (only if room is active)
   if (state.roomId && typeof sendPushNotification === 'function') {
     sendPushNotification();
   }
