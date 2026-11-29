@@ -623,19 +623,124 @@ function initSpaceEvents() {
     });
   }
 
+  // Robust Universal Share / Copy Handler with Native Share & Modal Fallback
+  async function presentShareLink(url, title = 'Quick Note Collaboration', desc = 'Share this link with your partner. Valid for 30 minutes.') {
+    // 1. Try Native Web Share API first (Best for iPhone / Mobile)
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Quick Note',
+          text: 'Quick Note shared list link',
+          url: url
+        });
+        showToast('Link shared successfully');
+        return;
+      } catch (shareErr) {
+        // If user cancelled the share sheet, do not show error
+        if (shareErr.name === 'AbortError') {
+          return;
+        }
+        console.warn('[Share] navigator.share failed, trying clipboard fallback:', shareErr);
+      }
+    }
+
+    // 2. Try Async Clipboard API
+    let copied = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch (clipErr) {
+        console.warn('[Share] navigator.clipboard.writeText denied or failed:', clipErr);
+      }
+    }
+
+    // 3. Try document.execCommand('copy') synchronous fallback
+    if (!copied) {
+      try {
+        const tempTextArea = document.createElement('textarea');
+        tempTextArea.value = url;
+        tempTextArea.style.position = 'fixed';
+        tempTextArea.style.left = '-9999px';
+        tempTextArea.style.top = '-9999px';
+        document.body.appendChild(tempTextArea);
+        tempTextArea.focus();
+        tempTextArea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(tempTextArea);
+      } catch (execErr) {
+        console.warn('[Share] execCommand copy failed:', execErr);
+      }
+    }
+
+    if (copied) {
+      showToast('Copied link to clipboard!');
+      return;
+    }
+
+    // 4. Safe UI Modal Fallback: Shows link clearly so user can copy or tap without permissions block
+    openShareLinkModal(url, title, desc);
+  }
+
+  function openShareLinkModal(url, title, desc) {
+    const modal = document.getElementById('shareLinkModal');
+    const input = document.getElementById('shareLinkInput');
+    const titleEl = document.getElementById('shareLinkModalTitle');
+    const descEl = document.getElementById('shareLinkModalDesc');
+
+    if (titleEl && title) titleEl.textContent = title;
+    if (descEl && desc) descEl.textContent = desc;
+    if (input) {
+      input.value = url;
+    }
+    if (modal) {
+      modal.classList.add('open');
+      setTimeout(() => {
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }, 100);
+    }
+  }
+
+  function closeShareLinkModal() {
+    const modal = document.getElementById('shareLinkModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  const copyShareLinkBtn = document.getElementById('copyShareLinkBtn');
+  if (copyShareLinkBtn) {
+    copyShareLinkBtn.addEventListener('click', async () => {
+      const input = document.getElementById('shareLinkInput');
+      if (input && input.value) {
+        try {
+          input.focus();
+          input.select();
+          document.execCommand('copy');
+          showToast('Link copied to clipboard!');
+          closeShareLinkModal();
+        } catch (e) {
+          showToast('Select text above and copy manually');
+        }
+      }
+    });
+  }
+
+  const closeShareLinkBtn = document.getElementById('closeShareLinkBtn');
+  if (closeShareLinkBtn) {
+    closeShareLinkBtn.addEventListener('click', closeShareLinkModal);
+  }
+
   // 2. Share Collaboration Link (Disguised 30m one-time invite)
   if (shareInviteBtn) {
     shareInviteBtn.addEventListener('click', async () => {
       try {
         showToast('Generating collaboration link...');
         const res = await createDisguisedInviteLink();
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(res.url);
-          showToast('Copied 30-min collaboration link to clipboard!');
-        } else {
-          prompt('Copy this collaboration link for your partner (valid for 30 mins):', res.url);
-        }
+        await presentShareLink(res.url, '🔗 Collaboration Link', 'Share this disguised link with your partner. Valid for 30 minutes.');
       } catch (err) {
+        console.error('[Share] Generate invite error:', err);
         showToast('Error: ' + err.message);
       }
     });
@@ -647,14 +752,9 @@ function initSpaceEvents() {
       try {
         showToast('Creating partner re-pair handshake...');
         const res = await createDisguisedInviteLink();
-        const copyText = res.url;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(copyText);
-          showToast('Copied partner reset link! Send it to your partner.');
-        } else {
-          prompt('Send this re-pair link to your partner to let them set a new passcode:', copyText);
-        }
+        await presentShareLink(res.url, '🔄 Partner Re-Pair Link', 'Send this recovery link to your partner so they can reset their passcode.');
       } catch (err) {
+        console.error('[Share] Reset handshake error:', err);
         showToast('Error: ' + err.message);
       }
     });

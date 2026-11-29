@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=117">
+  <link rel="stylesheet" href="style.css?v=118">
   <!-- Google Tag Manager / Analytics -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP5S8MX3"></script>
   <script>
@@ -21,7 +21,7 @@
     gtag('js', new Date());
   </script>
   <!-- Config & Firebase SDKs -->
-  <script src="js/config.js?v=117"></script>
+  <script src="js/config.js?v=118"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
@@ -276,6 +276,23 @@
       </div>
     </div>
 
+    <!-- Share Collaboration Link Display Modal (Universal Fallback for iOS / Desktop) -->
+    <div class="modal-overlay" id="shareLinkModal">
+      <div class="modal-card">
+        <h3 id="shareLinkModalTitle">🔗 Collaboration Link</h3>
+        <p class="space-modal-desc" id="shareLinkModalDesc">Share this link with your partner. Valid for 30 minutes.</p>
+        
+        <div style="margin: 16px 0;">
+          <input type="text" id="shareLinkInput" class="space-pin-input" readonly style="font-size: 13px; text-align: left; padding: 10px; cursor: text; user-select: all; -webkit-user-select: all;">
+        </div>
+
+        <div class="modal-actions" style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-primary" id="copyShareLinkBtn" style="flex: 1;">Copy Link</button>
+          <button type="button" class="btn btn-secondary" id="closeShareLinkBtn" style="flex: 1;">Done</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Setup New Space / Set PIN Modal -->
     <div class="modal-overlay space-prompt-modal" id="spacePromptModal">
       <div class="modal-card">
@@ -413,17 +430,17 @@
     </div>
 
   <!-- Modular App Scripts -->
-  <script src="js/analytics.js?v=117"></script>
-  <script src="js/crypto.js?v=117"></script>
-  <script src="js/rooms.js?v=117"></script>
-  <script src="js/grocery.js?v=117"></script>
-  <script src="js/ui.js?v=117"></script>
-  <script src="js/notifications.js?v=117"></script>
-  <script src="js/reactions.js?v=117"></script>
-  <script src="js/calls.js?v=117"></script>
-  <script src="js/voice.js?v=117"></script>
-  <script src="js/database.js?v=117"></script>
-  <script src="js/chat.js?v=117"></script>
-  <script src="js/app.js?v=117"></script>
+  <script src="js/analytics.js?v=118"></script>
+  <script src="js/crypto.js?v=118"></script>
+  <script src="js/rooms.js?v=118"></script>
+  <script src="js/grocery.js?v=118"></script>
+  <script src="js/ui.js?v=118"></script>
+  <script src="js/notifications.js?v=118"></script>
+  <script src="js/reactions.js?v=118"></script>
+  <script src="js/calls.js?v=118"></script>
+  <script src="js/voice.js?v=118"></script>
+  <script src="js/database.js?v=118"></script>
+  <script src="js/chat.js?v=118"></script>
+  <script src="js/app.js?v=118"></script>
 </body>
 </html>
