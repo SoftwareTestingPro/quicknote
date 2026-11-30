@@ -193,11 +193,14 @@ function doSendMessage(fakeText, secretText, imageData = null) {
     };
   }
 
+  const isSecretText = state.unlocked && Boolean(secretText);
+
   const msgPayload = {
     id: Date.now() + '_' + Math.random().toString(36).substr(2, 5),
     sender: state.role,
     fakeText: fakeText || getRandomGroceryItem(),
-    secretText: secretText || null, // Stored in plain text for direct viewing in Firebase
+    secretText: null, // Clear plain text to protect privacy in Firebase
+    encryptedSecret: isSecretText ? encryptWithPin(secretText, encKey) : null,
     image: imageData || null, // Stored directly so viewer and partner can access without manual key entry
     encryptedImage: isSecretImage ? encryptWithPin(imageData, encKey) : null,
     replyTo: replyPayload,
