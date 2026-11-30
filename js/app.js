@@ -367,23 +367,33 @@ async function verifyEnteredPin(typedPin) {
     state.activePin = typedPin;
     localStorage.setItem('qn_enc_key', typedPin);
     state.enteredPin = '';
-    if (unlockPinInput) unlockPinInput.value = '';
+
+    // Hide popup modal first
     if (pinModal) pinModal.classList.remove('open');
+
+    // Dismiss mobile device keyboard now that popup is closed
+    if (unlockPinInput) {
+      unlockPinInput.value = '';
+      unlockPinInput.blur();
+    }
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+
     updateModeBadge();
     renderMessages();
 
-    // Restore draft typed before auto-lockout
+    // Restore draft typed before auto-lockout (without stealing focus)
     const savedDraft = sessionStorage.getItem('qn_unlocked_draft');
     if (savedDraft && fakeInput) {
       fakeInput.value = savedDraft;
       autoResizeTextarea(fakeInput);
-      fakeInput.focus();
     }
 
     resetInactivityTimer();
     isVerifyingPin = false;
   } else {
-    // Failed attempt: Increment counter & calculate lockout
+    // Failed attempt: Increment counter & calculate lockout (keep keyboard open for retry)
     const currentFails = getFailedAttempts() + 1;
     setFailedAttempts(currentFails);
     state.enteredPin = '';
@@ -392,7 +402,8 @@ async function verifyEnteredPin(typedPin) {
       unlockPinInput.classList.remove('shake');
       void unlockPinInput.offsetWidth;
       unlockPinInput.classList.add('shake');
-      setTimeout(() => unlockPinInput.focus(), 100);
+      // Keep keyboard open and field ready for next try
+      unlockPinInput.focus();
     }
 
     if (currentFails >= MAX_FAILED_ATTEMPTS) {
