@@ -564,9 +564,19 @@ body {
 }
 
 #pinModal .modal-card {
-  max-width: 420px;
-  width: 92%;
+  max-width: 400px;
+  width: 90%;
   padding: 26px 22px;
+  text-align: center;
+}
+
+#pinModal .modal-card h3 {
+  justify-content: center;
+  text-align: center;
+}
+
+#pinModal .modal-card p {
+  text-align: center;
 }
 
 .keypad {
@@ -1792,6 +1802,17 @@ body.is-unlocked .attach-menu-wrapper {
 
 .space-pin-input:focus {
   border-color: #3b82f6;
+}
+
+.space-pin-input.shake {
+  animation: pin-shake 0.35s ease-in-out;
+  border-color: #ef4444 !important;
+}
+
+.space-pin-input.locked-out {
+  opacity: 0.4;
+  pointer-events: none;
+  filter: grayscale(1);
 }
 
 /* Partner Join Modal (Centered & Enlarged) */

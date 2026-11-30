@@ -361,10 +361,19 @@ function initUI() {
       } else {
         state.enteredPin = '';
         renderPinDots();
+        const unlockInput = document.getElementById('unlockPinInput');
+        if (unlockInput) {
+          unlockInput.value = '';
+        }
         if (typeof checkAndApplyLockoutUI === 'function') {
           checkAndApplyLockoutUI();
         }
-        if (pinModal) pinModal.classList.add('open');
+        if (pinModal) {
+          pinModal.classList.add('open');
+          if (unlockInput) {
+            setTimeout(() => unlockInput.focus(), 150);
+          }
+        }
       }
     });
   }
@@ -374,6 +383,8 @@ function initUI() {
     cancelPinBtn.addEventListener('click', () => {
       if (pinModal) pinModal.classList.remove('open');
       state.enteredPin = '';
+      const unlockInput = document.getElementById('unlockPinInput');
+      if (unlockInput) unlockInput.value = '';
     });
   }
 

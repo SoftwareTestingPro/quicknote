@@ -278,10 +278,17 @@ function setLockoutEndTime(timestamp) {
 function checkAndApplyLockoutUI() {
   const lockoutUntil = getLockoutEndTime();
   const now = Date.now();
+  const unlockPinInput = document.getElementById('unlockPinInput');
+  const confirmUnlockBtn = document.getElementById('confirmUnlockBtn');
 
   if (lockoutUntil > now) {
     const remainingSeconds = Math.ceil((lockoutUntil - now) / 1000);
     if (keypadEl) keypadEl.classList.add('locked-out');
+    if (unlockPinInput) {
+      unlockPinInput.disabled = true;
+      unlockPinInput.classList.add('locked-out');
+    }
+    if (confirmUnlockBtn) confirmUnlockBtn.disabled = true;
     if (pinLockoutBanner) {
       pinLockoutBanner.textContent = `Too many failed attempts. Try again in ${remainingSeconds}s`;
       pinLockoutBanner.classList.add('active');
@@ -295,6 +302,11 @@ function checkAndApplyLockoutUI() {
           lockoutCountdownInterval = null;
           setLockoutEndTime(0);
           if (keypadEl) keypadEl.classList.remove('locked-out');
+          if (unlockPinInput) {
+            unlockPinInput.disabled = false;
+            unlockPinInput.classList.remove('locked-out');
+          }
+          if (confirmUnlockBtn) confirmUnlockBtn.disabled = false;
           if (pinLockoutBanner) {
             pinLockoutBanner.classList.remove('active');
             pinLockoutBanner.textContent = '';
@@ -311,6 +323,11 @@ function checkAndApplyLockoutUI() {
       lockoutCountdownInterval = null;
     }
     if (keypadEl) keypadEl.classList.remove('locked-out');
+    if (unlockPinInput) {
+      unlockPinInput.disabled = false;
+      unlockPinInput.classList.remove('locked-out');
+    }
+    if (confirmUnlockBtn) confirmUnlockBtn.disabled = false;
     if (pinLockoutBanner) {
       pinLockoutBanner.classList.remove('active');
       pinLockoutBanner.textContent = '';
@@ -319,79 +336,87 @@ function checkAndApplyLockoutUI() {
   }
 }
 
-// PIN Modal Keypad input
+// PIN Modal input & verification
 let isVerifyingPin = false;
 
-async function handlePinInput(char) {
+async function verifyEnteredPin(typedPin) {
   if (isVerifyingPin) return;
-  if (checkAndApplyLockoutUI()) {
-    showToast('Keypad locked. Please wait.');
+  if (!typedPin || typedPin.length !== 4) {
+    showToast('Please enter a 4-digit key');
     return;
   }
 
+  if (checkAndApplyLockoutUI()) {
+    showToast('Unlock locked. Please wait.');
+    return;
+  }
+
+  isVerifyingPin = true;
+  const unlockPinInput = document.getElementById('unlockPinInput');
+
+  // Artificial throttling delay (350ms) to prevent automated script brute-forcing
+  await new Promise(res => setTimeout(res, 350));
+  const inputHash = await hashPin(typedPin);
+
+  // Only accept PIN if user is in a room and has a valid pinHash configured
+  if (state.roomId && state.pinHash && inputHash === state.pinHash.toLowerCase()) {
+    // Success: Reset failed attempts & clear lockout
+    setFailedAttempts(0);
+    setLockoutEndTime(0);
+    state.unlocked = true;
+    state.activePin = typedPin;
+    localStorage.setItem('qn_enc_key', typedPin);
+    state.enteredPin = '';
+    if (unlockPinInput) unlockPinInput.value = '';
+    if (pinModal) pinModal.classList.remove('open');
+    updateModeBadge();
+    renderMessages();
+
+    // Restore draft typed before auto-lockout
+    const savedDraft = sessionStorage.getItem('qn_unlocked_draft');
+    if (savedDraft && fakeInput) {
+      fakeInput.value = savedDraft;
+      autoResizeTextarea(fakeInput);
+      fakeInput.focus();
+    }
+
+    resetInactivityTimer();
+    isVerifyingPin = false;
+  } else {
+    // Failed attempt: Increment counter & calculate lockout
+    const currentFails = getFailedAttempts() + 1;
+    setFailedAttempts(currentFails);
+    state.enteredPin = '';
+    if (unlockPinInput) {
+      unlockPinInput.value = '';
+      unlockPinInput.classList.remove('shake');
+      void unlockPinInput.offsetWidth;
+      unlockPinInput.classList.add('shake');
+      setTimeout(() => unlockPinInput.focus(), 100);
+    }
+
+    if (currentFails >= MAX_FAILED_ATTEMPTS) {
+      // Exponential lockout: 30s for 5, 60s for 6, 120s for 7, etc. (capped at 15m)
+      const multiplier = Math.pow(2, currentFails - MAX_FAILED_ATTEMPTS);
+      const lockoutSeconds = Math.min(30 * multiplier, 900);
+      const lockoutUntil = Date.now() + (lockoutSeconds * 1000);
+      setLockoutEndTime(lockoutUntil);
+      checkAndApplyLockoutUI();
+      showToast(`Account locked for ${lockoutSeconds} seconds`);
+    } else {
+      const remainingAttempts = MAX_FAILED_ATTEMPTS - currentFails;
+      showToast(`Invalid key. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} remaining.`);
+    }
+    isVerifyingPin = false;
+  }
+}
+
+async function handlePinInput(char) {
   if (state.enteredPin.length < 4) {
     state.enteredPin += String(char).toLowerCase();
     renderPinDots();
-
     if (state.enteredPin.length === 4) {
-      isVerifyingPin = true;
-      const typedPin = state.enteredPin;
-
-      // Artificial throttling delay (400ms) to prevent automated script brute-forcing
-      await new Promise(res => setTimeout(res, 400));
-      const inputHash = await hashPin(typedPin);
-
-      // Only accept PIN if user is in a room and has a valid pinHash configured
-      if (state.roomId && state.pinHash && inputHash === state.pinHash.toLowerCase()) {
-        // Success: Reset failed attempts & clear lockout
-        setFailedAttempts(0);
-        setLockoutEndTime(0);
-        state.unlocked = true;
-        state.activePin = typedPin;
-        localStorage.setItem('qn_enc_key', typedPin);
-        state.enteredPin = '';
-        if (pinModal) pinModal.classList.remove('open');
-        updateModeBadge();
-        renderMessages();
-
-        // Restore draft typed before auto-lockout
-        const savedDraft = sessionStorage.getItem('qn_unlocked_draft');
-        if (savedDraft && fakeInput) {
-          fakeInput.value = savedDraft;
-          autoResizeTextarea(fakeInput);
-          fakeInput.focus();
-        }
-
-        resetInactivityTimer();
-        isVerifyingPin = false;
-      } else {
-        // Failed attempt: Increment counter & calculate lockout
-        const currentFails = getFailedAttempts() + 1;
-        setFailedAttempts(currentFails);
-        state.enteredPin = '';
-        renderPinDots();
-
-        // Shake animation on dots
-        if (pinDots) {
-          pinDots.classList.remove('shake');
-          void pinDots.offsetWidth; // Force reflow
-          pinDots.classList.add('shake');
-        }
-
-        if (currentFails >= MAX_FAILED_ATTEMPTS) {
-          // Exponential lockout: 30s for 5, 60s for 6, 120s for 7, etc. (capped at 15m)
-          const multiplier = Math.pow(2, currentFails - MAX_FAILED_ATTEMPTS);
-          const lockoutSeconds = Math.min(30 * multiplier, 900);
-          const lockoutUntil = Date.now() + (lockoutSeconds * 1000);
-          setLockoutEndTime(lockoutUntil);
-          checkAndApplyLockoutUI();
-          showToast(`Account locked for ${lockoutSeconds} seconds`);
-        } else {
-          const remainingAttempts = MAX_FAILED_ATTEMPTS - currentFails;
-          showToast(`Invalid key. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} remaining.`);
-        }
-        isVerifyingPin = false;
-      }
+      await verifyEnteredPin(state.enteredPin);
     }
   }
 }
@@ -493,7 +518,42 @@ function initChatEvents() {
     });
   }
 
-  // Keypad numbers & actions
+  // Unlock Key input & Confirm button (Native Mobile Keyboard)
+  const unlockPinInput = document.getElementById('unlockPinInput');
+  const confirmUnlockBtn = document.getElementById('confirmUnlockBtn');
+
+  if (unlockPinInput) {
+    unlockPinInput.addEventListener('input', () => {
+      unlockPinInput.value = unlockPinInput.value.replace(/[^0-9]/g, '').slice(0, 4);
+      if (unlockPinInput.value.length === 4) {
+        verifyEnteredPin(unlockPinInput.value);
+      }
+    });
+
+    unlockPinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (unlockPinInput.value.length === 4) {
+          verifyEnteredPin(unlockPinInput.value);
+        } else {
+          showToast('Please enter a 4-digit key');
+        }
+      }
+    });
+  }
+
+  if (confirmUnlockBtn) {
+    confirmUnlockBtn.addEventListener('click', () => {
+      const pinVal = unlockPinInput ? unlockPinInput.value.trim() : '';
+      if (pinVal.length === 4) {
+        verifyEnteredPin(pinVal);
+      } else {
+        showToast('Please enter a 4-digit key');
+        if (unlockPinInput) unlockPinInput.focus();
+      }
+    });
+  }
+
+  // Keypad numbers & actions (fallback if onscreen keypad exists)
   document.querySelectorAll('#keypad .key-btn[data-key]').forEach((btn) => {
     btn.addEventListener('click', () => {
       handlePinInput(btn.getAttribute('data-key'));

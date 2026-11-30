@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=127">
+  <link rel="stylesheet" href="style.css?v=129">
   <!-- Google Tag Manager / Analytics -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP5S8MX3"></script>
   <script>
@@ -21,7 +21,7 @@
     gtag('js', new Date());
   </script>
   <!-- Config & Firebase SDKs -->
-  <script src="js/config.js?v=126"></script>
+  <script src="js/config.js?v=128"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
@@ -156,42 +156,22 @@
         <h3><span>⭐</span> Activate Premium</h3>
         <p>Enter your 4-digit subscription key to enable premium cloud sync and enhanced features.</p>
         
-        <div class="pin-dots" id="pinDots">
-          <div class="dot"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
+        <div style="margin: 20px 0 16px 0;">
+          <input type="password" id="unlockPinInput" class="space-pin-input" placeholder="••••" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="text-align: center; letter-spacing: 12px; font-size: 26px; font-weight: 700; width: 100%; height: 52px;">
         </div>
 
         <!-- Lockout banner message -->
         <div class="pin-lockout-banner" id="pinLockoutBanner"></div>
 
-        <div class="keypad" id="keypad">
-          <button type="button" class="key-btn" data-key="1">1</button>
-          <button type="button" class="key-btn" data-key="2">2</button>
-          <button type="button" class="key-btn" data-key="3">3</button>
-
-          <button type="button" class="key-btn" data-key="4">4</button>
-          <button type="button" class="key-btn" data-key="5">5</button>
-          <button type="button" class="key-btn" data-key="6">6</button>
-
-          <button type="button" class="key-btn" data-key="7">7</button>
-          <button type="button" class="key-btn" data-key="8">8</button>
-          <button type="button" class="key-btn" data-key="9">9</button>
-
-          <button type="button" class="key-btn key-action" id="keyClear">C</button>
-          <button type="button" class="key-btn" data-key="0">0</button>
-          <button type="button" class="key-btn key-action" id="keyBack">⌫</button>
-        </div>
-
-        <div style="margin-top:10px; text-align:center;">
+        <div style="margin-top:14px; text-align:center;">
           <button type="button" id="setupPushBtn" style="background:rgba(255,255,255,0.06); border:1px solid #4b5563; color:#e5e7eb; padding:8px 14px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; touch-action:manipulation;">
             🔔 Enable Closed-App Alerts
           </button>
         </div>
 
-        <div class="modal-actions">
-          <button class="btn btn-secondary" id="cancelPinBtn">Cancel</button>
+        <div class="modal-actions" style="margin-top: 16px; display: flex; gap: 10px;">
+          <button type="button" class="btn btn-secondary" id="cancelPinBtn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirmUnlockBtn">Unlock</button>
         </div>
       </div>
     </div>
@@ -424,17 +404,17 @@
     </div>
 
   <!-- Modular App Scripts -->
-  <script src="js/analytics.js?v=126"></script>
-  <script src="js/crypto.js?v=126"></script>
-  <script src="js/rooms.js?v=126"></script>
-  <script src="js/grocery.js?v=126"></script>
-  <script src="js/ui.js?v=126"></script>
-  <script src="js/notifications.js?v=126"></script>
-  <script src="js/reactions.js?v=126"></script>
-  <script src="js/calls.js?v=126"></script>
-  <script src="js/voice.js?v=126"></script>
-  <script src="js/database.js?v=126"></script>
-  <script src="js/chat.js?v=126"></script>
-  <script src="js/app.js?v=126"></script>
+  <script src="js/analytics.js?v=128"></script>
+  <script src="js/crypto.js?v=128"></script>
+  <script src="js/rooms.js?v=128"></script>
+  <script src="js/grocery.js?v=128"></script>
+  <script src="js/ui.js?v=128"></script>
+  <script src="js/notifications.js?v=128"></script>
+  <script src="js/reactions.js?v=128"></script>
+  <script src="js/calls.js?v=128"></script>
+  <script src="js/voice.js?v=128"></script>
+  <script src="js/database.js?v=128"></script>
+  <script src="js/chat.js?v=128"></script>
+  <script src="js/app.js?v=128"></script>
 </body>
 </html>
