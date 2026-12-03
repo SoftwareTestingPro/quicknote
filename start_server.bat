@@ -1,8 +1,19 @@
 @echo off
-title Chat Server (Port 8080)
-cd /d "%~dp0"
+title QuickNote - Python Web Server
+
+cd /d "C:\Users\sushi\Projects\FutureLab\quicknote"
+
 echo ========================================================
-echo  Starting Local Web Server on http://localhost:8080 ...
+echo  Starting QuickNote Python Web Server
+echo  URL: http://localhost:8888
 echo ========================================================
-python -m http.server 8080
+echo.
+echo Current directory:
+cd
+echo.
+
+start msedge "http://localhost:8888"
+
+python -m http.server 8888
+
 pause

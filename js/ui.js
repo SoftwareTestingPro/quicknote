@@ -252,10 +252,10 @@ function lockToDisguiseMode() {
   updateModeBadge();
   renderMessages();
 
-  // Remove privacy shield once DOM repaint has firmly settled as locked
+  // Remove privacy shield ONLY if the app is currently focused and visible
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      if (privacyShield) {
+      if (privacyShield && !document.hidden && document.hasFocus()) {
         privacyShield.classList.remove('active');
       }
     });
@@ -401,18 +401,32 @@ function initUI() {
     });
   }
 
-  // Auto-lock listeners
-  window.addEventListener('blur', () => {
+  // Auto-lock listeners: strictly black out & lock whenever focus/visibility is lost
+  const activateStrictPrivacyLock = () => {
     if (isSelectingMedia) return;
+    if (privacyShield) {
+      privacyShield.classList.add('active');
+    }
     lockToDisguiseMode();
+  };
+
+  window.addEventListener('blur', activateStrictPrivacyLock);
+  window.addEventListener('pagehide', activateStrictPrivacyLock);
+
+  window.addEventListener('focus', () => {
+    if (!document.hidden && !state.unlocked && privacyShield) {
+      privacyShield.classList.remove('active');
+    }
   });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || document.visibilityState !== 'visible') {
-      if (isSelectingMedia) return;
-      lockToDisguiseMode();
+      activateStrictPrivacyLock();
     } else {
       if (!state.unlocked) {
+        if (privacyShield && document.hasFocus()) {
+          privacyShield.classList.remove('active');
+        }
         updateModeBadge();
         renderMessages();
       }
