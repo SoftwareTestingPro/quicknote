@@ -26,7 +26,8 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-html, body {
+html,
+body {
   width: 100%;
   height: 100%;
   margin: 0;
@@ -173,7 +174,8 @@ body {
   flex-shrink: 0;
 }
 
-.icon-btn:hover, .icon-btn:active {
+.icon-btn:hover,
+.icon-btn:active {
   background: rgba(255, 255, 255, 0.12);
   color: var(--text-primary);
   transform: scale(0.96);
@@ -199,7 +201,8 @@ body {
   border: 1px solid rgba(234, 179, 8, 0.28);
 }
 
-.mode-badge.locked:hover, .mode-badge.locked:active {
+.mode-badge.locked:hover,
+.mode-badge.locked:active {
   background: rgba(234, 179, 8, 0.2);
   transform: scale(0.97);
 }
@@ -225,6 +228,7 @@ body {
 .chat-body::-webkit-scrollbar {
   width: 4px;
 }
+
 .chat-body::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
   border-radius: 4px;
@@ -541,9 +545,21 @@ body {
 }
 
 @keyframes pin-shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-8px); }
-  40%, 80% { transform: translateX(8px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
 }
 
 .pin-lockout-banner {
@@ -678,7 +694,8 @@ body {
   color: var(--text-secondary);
 }
 
-.form-group input, .form-group textarea {
+.form-group input,
+.form-group textarea {
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid var(--border-light);
   border-radius: 10px;
@@ -688,7 +705,8 @@ body {
   outline: none;
 }
 
-.form-group input:focus, .form-group textarea:focus {
+.form-group input:focus,
+.form-group textarea:focus {
   border-color: var(--accent);
 }
 
@@ -833,6 +851,7 @@ body {
     transform: scale(0.9);
     opacity: 0;
   }
+
   to {
     transform: scale(1);
     opacity: 1;
@@ -861,9 +880,11 @@ body {
   0% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
   }
+
   70% {
     box-shadow: 0 0 0 22px rgba(16, 185, 129, 0);
   }
+
   100% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
   }
@@ -1069,8 +1090,15 @@ body.is-unlocked .attach-menu-wrapper {
 }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .attach-popup-item {
@@ -1566,7 +1594,8 @@ body.is-unlocked .attach-menu-wrapper {
   -webkit-user-select: none;
 }
 
-.reaction-emoji-btn:hover, .reaction-emoji-btn:active {
+.reaction-emoji-btn:hover,
+.reaction-emoji-btn:active {
   background: rgba(255, 255, 255, 0.12);
   transform: scale(1.22);
 }
@@ -1643,7 +1672,8 @@ body.is-unlocked .attach-menu-wrapper {
   -webkit-user-select: none;
 }
 
-.grid-emoji-btn:hover, .grid-emoji-btn:active {
+.grid-emoji-btn:hover,
+.grid-emoji-btn:active {
   background: rgba(255, 255, 255, 0.12);
   transform: scale(1.2);
 }
@@ -1971,8 +2001,15 @@ body.is-unlocked .attach-menu-wrapper {
 }
 
 @keyframes recFadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .voice-rec-indicator {
@@ -1990,8 +2027,15 @@ body.is-unlocked .attach-menu-wrapper {
 }
 
 @keyframes pulseDot {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0.3; transform: scale(0.75); }
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
 }
 
 .voice-rec-time {
@@ -2015,15 +2059,39 @@ body.is-unlocked .attach-menu-wrapper {
   animation: waveAnim 0.8s ease-in-out infinite alternate;
 }
 
-.voice-rec-waveform span:nth-child(1) { height: 6px; animation-delay: 0.1s; }
-.voice-rec-waveform span:nth-child(2) { height: 14px; animation-delay: 0.3s; }
-.voice-rec-waveform span:nth-child(3) { height: 18px; animation-delay: 0.5s; }
-.voice-rec-waveform span:nth-child(4) { height: 10px; animation-delay: 0.2s; }
-.voice-rec-waveform span:nth-child(5) { height: 8px; animation-delay: 0.4s; }
+.voice-rec-waveform span:nth-child(1) {
+  height: 6px;
+  animation-delay: 0.1s;
+}
+
+.voice-rec-waveform span:nth-child(2) {
+  height: 14px;
+  animation-delay: 0.3s;
+}
+
+.voice-rec-waveform span:nth-child(3) {
+  height: 18px;
+  animation-delay: 0.5s;
+}
+
+.voice-rec-waveform span:nth-child(4) {
+  height: 10px;
+  animation-delay: 0.2s;
+}
+
+.voice-rec-waveform span:nth-child(5) {
+  height: 8px;
+  animation-delay: 0.4s;
+}
 
 @keyframes waveAnim {
-  0% { transform: scaleY(0.4); }
-  100% { transform: scaleY(1.2); }
+  0% {
+    transform: scaleY(0.4);
+  }
+
+  100% {
+    transform: scaleY(1.2);
+  }
 }
 
 .voice-rec-actions {

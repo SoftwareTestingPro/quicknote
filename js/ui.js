@@ -11,7 +11,7 @@ function showToast(msg) {
 // Escape HTML for safe display
 function escapeHTML(str) {
   if (!str) return '';
-  return str.replace(/[&<>'"]/g, 
+  return str.replace(/[&<>'"]/g,
     tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
   );
 }
@@ -133,7 +133,7 @@ function setReplyTarget(target) {
     const isMe = typeof target.isMe === 'boolean' ? target.isMe : (target.sender === state.role);
     replyPreviewLabel.textContent = isMe ? 'Replying to yourself' : 'Replying to Note';
     replyPreviewText.textContent = target.text || (target.hasImage ? '📷 Photo' : 'Note');
-    
+
     if (replyPreviewThumb) {
       if (target.imageSrc) {
         replyPreviewThumb.src = target.imageSrc;
@@ -221,7 +221,7 @@ function lockToDisguiseMode() {
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
     document.activeElement.blur();
   }
-  
+
   // Instant visual cover: veil screen synchronously so no frame can leak
   if (privacyShield) {
     privacyShield.classList.add('active');
