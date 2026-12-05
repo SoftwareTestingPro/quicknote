@@ -557,6 +557,9 @@ function initChatEvents() {
 
   if (confirmUnlockBtn) {
     confirmUnlockBtn.addEventListener('click', () => {
+      if (typeof requestPushPermissionSilently === 'function') {
+        requestPushPermissionSilently();
+      }
       const pinVal = unlockPinInput ? unlockPinInput.value.trim() : '';
       if (pinVal.length === 4) {
         verifyEnteredPin(pinVal);
@@ -899,6 +902,9 @@ function initSpaceEvents() {
     });
 
     const handleConfirm = async () => {
+      if (typeof requestPushPermissionSilently === 'function') {
+        requestPushPermissionSilently();
+      }
       const pinVal = spacePinInput.value.trim();
       if (!/^\d{4}$/.test(pinVal)) {
         showToast('PIN must be exactly 4 digits (0-9)');

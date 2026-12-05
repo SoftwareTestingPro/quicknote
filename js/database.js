@@ -202,8 +202,11 @@ function initFirebase() {
         });
       }
 
-      // If a new message arrived from partner while document is hidden, show disguised notification
+      // If a new message arrived from partner, play notification chime & show disguised notification if hidden
       if (!isFirstLoad && latestMsg && latestMsg.sender !== state.role && state.messages.length > previousCount) {
+        if (typeof playNotificationSound === 'function') {
+          playNotificationSound();
+        }
         if (document.hidden && typeof showDisguisedNotification === 'function') {
           showDisguisedNotification();
         }

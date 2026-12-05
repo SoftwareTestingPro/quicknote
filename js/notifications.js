@@ -95,6 +95,17 @@ async function sendPushNotification() {
   }
 }
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 // Subscribe Service Worker to Web Push for the current topic
 async function registerWebPushSubscription() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
@@ -105,15 +116,27 @@ async function registerWebPushSubscription() {
 
   try {
     const reg = await navigator.serviceWorker.ready;
-    const myTopic = getMyPushTopic();
+    let sub = await reg.pushManager.getSubscription();
+    const vapidKey = window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey;
 
-    // Fetch ntfy Web Push public key for standard Web Push endpoint integration
-    const sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      // Connect standard Web Push subscription
-      const res = await fetch(`https://ntfy.sh/${myTopic}/json?poll=1`).catch(() => null);
+    if (!sub && vapidKey) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey)
+      });
     }
-  } catch (e) {}
+
+    // Store push subscription in Firebase under the current room & role
+    if (sub && state.roomId && window.firebase && firebase.apps && firebase.apps.length) {
+      const role = state.role || 'user1';
+      await firebase.database().ref(`rooms/${state.roomId}/pushSubscriptions/${role}`).set({
+        subscription: sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub)),
+        updatedAt: Date.now()
+      }).catch(() => {});
+    }
+  } catch (e) {
+    console.warn('[Push] Subscription error:', e);
+  }
 }
 
 // User-Facing Setup Action
@@ -156,4 +179,51 @@ function syncPushRoleChange() {
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     registerWebPushSubscription().catch(() => {});
   }
+}
+
+// Automatically request notification permission on user gesture (Unlock / Confirm) if not yet decided
+function requestPushPermissionSilently() {
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+    const { isIOS, isStandalone } = getIOSPushStatus();
+    if (isIOS && !isStandalone) return;
+    Notification.requestPermission().then((perm) => {
+      if (perm === 'granted') {
+        registerWebPushSubscription().catch(() => {});
+      }
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+// Play a subtle two-tone notification chime via Web Audio API when a partner message arrives
+let _notifAudioCtx = null;
+function playNotificationSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!_notifAudioCtx) {
+      _notifAudioCtx = new AudioCtx();
+    }
+    if (_notifAudioCtx.state === 'suspended') {
+      _notifAudioCtx.resume().catch(() => {});
+    }
+
+    const now = _notifAudioCtx.currentTime;
+    const playTone = (freq, startOffset, duration) => {
+      const osc = _notifAudioCtx.createOscillator();
+      const gain = _notifAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(_notifAudioCtx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    };
+
+    playTone(587.33, 0, 0.14);      // D5
+    playTone(880.00, 0.11, 0.22);   // A5
+  } catch (e) {}
 }
