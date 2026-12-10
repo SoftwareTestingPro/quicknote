@@ -2,6 +2,7 @@
 
 function renderMessages(preserveScroll = false) {
   if (!chatMessagesEl) return;
+  chatMessagesEl.classList.toggle('unlocked-mode', Boolean(state.unlocked));
   const previousScrollTop = chatMessagesEl.scrollTop;
   chatMessagesEl.innerHTML = '';
 

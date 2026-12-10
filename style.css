@@ -246,6 +246,21 @@ body {
   min-height: auto;
 }
 
+/* Unlocked Mode: WhatsApp-style left/right chat alignment */
+.chat-body.unlocked-mode .message-row.msg-row-me {
+  justify-content: flex-end;
+}
+
+.chat-body.unlocked-mode .message-row.msg-row-them {
+  justify-content: flex-start;
+}
+
+.chat-body.unlocked-mode .msg-bubble {
+  width: auto;
+  min-width: 120px;
+  max-width: 82%;
+}
+
 .msg-bubble {
   width: 100%;
   max-width: 100%;
