@@ -264,15 +264,14 @@ body {
 .msg-bubble {
   width: 100%;
   max-width: 100%;
-  padding: 12px 16px;
+  padding: 8px 14px;
   border-radius: 12px;
   position: relative;
   font-size: 14.5px;
-  line-height: 1.5;
+  line-height: 1.45;
   word-break: break-word;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-left: 3px solid rgba(255, 255, 255, 0.18);
   color: #f1f5f9;
   transition: all 0.25s ease;
   cursor: pointer;
@@ -283,14 +282,12 @@ body {
 /* Sender (You) styling - Clean Neutral Slate */
 .msg-bubble.bubble-me {
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.45) 0%, rgba(15, 23, 42, 0.6) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-left: 4px solid #6366f1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
 }
 
 .msg-bubble.bubble-me:hover {
   background: linear-gradient(135deg, rgba(51, 65, 85, 0.5) 0%, rgba(30, 41, 59, 0.35) 100%);
-  border-color: rgba(148, 163, 184, 0.4);
-  border-left-color: #818cf8;
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 .msg-bubble.bubble-me .msg-sender-tag {
@@ -316,14 +313,12 @@ body {
 /* Receiver (Partner) styling - Clean Neutral Dark Slate */
 .msg-bubble.bubble-them {
   background: linear-gradient(135deg, rgba(24, 33, 47, 0.45) 0%, rgba(15, 23, 42, 0.6) 100%);
-  border: 1px solid rgba(100, 116, 139, 0.22);
-  border-left: 4px solid #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.22);
 }
 
 .msg-bubble.bubble-them:hover {
   background: linear-gradient(135deg, rgba(39, 51, 70, 0.5) 0%, rgba(24, 33, 47, 0.35) 100%);
   border-color: rgba(148, 163, 184, 0.35);
-  border-left-color: #cbd5e1;
 }
 
 .msg-bubble.bubble-them .msg-sender-tag {
