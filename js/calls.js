@@ -161,18 +161,58 @@ const CALL_AUDIO_CONSTRAINTS = {
   video: false
 };
 
+let isVideoCall = false;
+let currentFacingMode = 'user';
+let isCameraOff = false;
+
+function setVideoCallUI(enabled) {
+  isVideoCall = Boolean(enabled);
+  const videoStage = document.getElementById('callVideoStage');
+  const toggleCamBtn = document.getElementById('toggleCameraBtn');
+  const flipCamBtn = document.getElementById('flipCameraBtn');
+
+  if (callOverlay) {
+    callOverlay.classList.toggle('video-mode', isVideoCall);
+  }
+  if (videoStage) {
+    videoStage.classList.toggle('hidden', !isVideoCall);
+  }
+  if (toggleCamBtn) {
+    toggleCamBtn.classList.remove('hidden');
+    toggleCamBtn.classList.toggle('cam-off', !isVideoCall);
+  }
+  if (flipCamBtn) {
+    flipCamBtn.classList.toggle('hidden', !isVideoCall);
+  }
+  isCameraOff = false;
+}
+
 // Start Call (Outgoing)
-async function startOutgoingCall() {
+async function startOutgoingCall(isVideo = false) {
   if (!state.unlocked) return;
   if (!state.callsRef) {
     showToast('Firebase connection required for internet calls');
     return;
   }
 
+  setVideoCallUI(isVideo);
+
   try {
-    // 1. Get speech-optimized telephony audio media
-    const stream = await navigator.mediaDevices.getUserMedia(CALL_AUDIO_CONSTRAINTS);
+    // 1. Get speech-optimized telephony audio media (and HD video if video call)
+    const constraints = {
+      audio: CALL_AUDIO_CONSTRAINTS.audio,
+      video: isVideo ? { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } } : false
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
     callState.localStream = stream;
+
+    if (isVideo) {
+      const localVideo = document.getElementById('localVideo');
+      if (localVideo) {
+        localVideo.srcObject = stream;
+        localVideo.classList.toggle('back-camera', currentFacingMode === 'environment');
+      }
+    }
 
     // 2. Setup WebRTC PeerConnection
     setupPeerConnection();
@@ -188,6 +228,7 @@ async function startOutgoingCall() {
     // 4. Push call state to Firebase and clean candidates
     await state.callsRef.set({
       status: 'ringing',
+      isVideo: Boolean(isVideo),
       caller: state.role,
       offer: {
         type: offer.type,
@@ -222,7 +263,7 @@ async function startOutgoingCall() {
 // Display incoming call prompt
 function showIncomingCallUI() {
   if (callTitle) callTitle.textContent = 'Incoming Call';
-  if (callStatusText) callStatusText.textContent = 'Voice Call from Partner';
+  if (callStatusText) callStatusText.textContent = isVideoCall ? 'Video Call from Partner' : 'Voice Call from Partner';
   if (callAvatar) callAvatar.classList.add('ringing');
   if (callIncomingActions) callIncomingActions.classList.remove('hidden');
   if (callActiveActions) callActiveActions.classList.add('hidden');
@@ -239,19 +280,34 @@ async function acceptCall() {
   if (callActiveActions) callActiveActions.classList.remove('hidden');
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia(CALL_AUDIO_CONSTRAINTS);
-    callState.localStream = stream;
-
-    setupPeerConnection();
-    stream.getTracks().forEach(track => callState.peerConnection.addTrack(track, stream));
-
-    // Fetch the caller's offer
+    // Fetch the caller's offer first to check if it's a video call
     const snap = await state.callsRef.once('value');
     const callData = snap.val();
 
     if (!callData || !callData.offer) {
       throw new Error('Call already cancelled');
     }
+
+    const isVideo = Boolean(callData.isVideo);
+    setVideoCallUI(isVideo);
+
+    const constraints = {
+      audio: CALL_AUDIO_CONSTRAINTS.audio,
+      video: isVideo ? { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } } : false
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    callState.localStream = stream;
+
+    if (isVideo) {
+      const localVideo = document.getElementById('localVideo');
+      if (localVideo) {
+        localVideo.srcObject = stream;
+        localVideo.classList.toggle('back-camera', currentFacingMode === 'environment');
+      }
+    }
+
+    setupPeerConnection();
+    stream.getTracks().forEach(track => callState.peerConnection.addTrack(track, stream));
 
     await callState.peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
     const answer = await callState.peerConnection.createAnswer();
@@ -321,9 +377,17 @@ function setupPeerConnection() {
   };
 
   pc.ontrack = (event) => {
-    if (remoteAudio && event.streams && event.streams[0]) {
-      remoteAudio.srcObject = event.streams[0];
-      remoteAudio.play().catch(e => console.warn('Remote audio autoplay error:', e));
+    if (event.streams && event.streams[0]) {
+      const remoteStream = event.streams[0];
+      if (remoteAudio) {
+        remoteAudio.srcObject = remoteStream;
+        remoteAudio.play().catch(e => console.warn('Remote audio autoplay error:', e));
+      }
+      const remoteVideo = document.getElementById('remoteVideo');
+      if (remoteVideo && (isVideoCall || remoteStream.getVideoTracks().length > 0)) {
+        remoteVideo.srcObject = remoteStream;
+        remoteVideo.play().catch(e => console.warn('Remote video autoplay error:', e));
+      }
     }
   };
 
@@ -493,16 +557,125 @@ function cleanupCallUI() {
   if (callOverlay) callOverlay.classList.remove('active');
 }
 
+async function toggleCamera() {
+  if (!callState.localStream) return;
+  let videoTracks = callState.localStream.getVideoTracks();
+
+  // If currently in a voice-only call, upgrade to video call by adding camera track
+  if (videoTracks.length === 0) {
+    try {
+      const camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      const videoTrack = camStream.getVideoTracks()[0];
+      if (!videoTrack) return;
+
+      callState.localStream.addTrack(videoTrack);
+      if (callState.peerConnection) {
+        callState.peerConnection.addTrack(videoTrack, callState.localStream);
+        // Renegotiate offer so partner receives the new video track
+        if (state.callsRef) {
+          const offer = await callState.peerConnection.createOffer();
+          await callState.peerConnection.setLocalDescription(offer);
+          await state.callsRef.update({
+            isVideo: true,
+            offer: { type: offer.type, sdp: offer.sdp }
+          }).catch(() => {});
+        }
+      }
+
+      const localVideo = document.getElementById('localVideo');
+      if (localVideo) {
+        localVideo.srcObject = callState.localStream;
+        localVideo.classList.toggle('back-camera', currentFacingMode === 'environment');
+      }
+      setVideoCallUI(true);
+      showToast('Switched to Video Call');
+    } catch (e) {
+      console.warn('Upgrade to video error:', e);
+      showToast('Camera permission denied or unavailable');
+    }
+    return;
+  }
+
+  isCameraOff = !isCameraOff;
+  videoTracks.forEach(track => {
+    track.enabled = !isCameraOff;
+  });
+
+  const toggleCamBtn = document.getElementById('toggleCameraBtn');
+  if (toggleCamBtn) {
+    toggleCamBtn.classList.toggle('cam-off', isCameraOff);
+  }
+  showToast(isCameraOff ? 'Camera off' : 'Camera on');
+}
+
+async function flipCamera() {
+  if (!callState.localStream || !isVideoCall) return;
+  currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+
+  try {
+    const newStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    const newVideoTrack = newStream.getVideoTracks()[0];
+    if (!newVideoTrack) return;
+
+    // Replace video track in RTCPeerConnection
+    if (callState.peerConnection) {
+      const sender = callState.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+      if (sender) {
+        await sender.replaceTrack(newVideoTrack);
+      }
+    }
+
+    // Stop old video tracks & update localStream
+    callState.localStream.getVideoTracks().forEach(t => {
+      t.stop();
+      callState.localStream.removeTrack(t);
+    });
+    callState.localStream.addTrack(newVideoTrack);
+
+    const localVideo = document.getElementById('localVideo');
+    if (localVideo) {
+      localVideo.srcObject = callState.localStream;
+      localVideo.classList.toggle('back-camera', currentFacingMode === 'environment');
+    }
+  } catch (e) {
+    console.warn('Flip camera error:', e);
+    showToast('Could not switch camera');
+  }
+}
+
 function initCalls() {
   if (callBtn) {
     callBtn.addEventListener('click', () => {
       if (state.unlocked) {
-        startOutgoingCall();
+        startOutgoingCall(false);
       } else {
         showToast('Unlock required');
       }
     });
   }
+
+  const videoCallBtn = document.getElementById('videoCallBtn');
+  if (videoCallBtn) {
+    videoCallBtn.addEventListener('click', () => {
+      if (state.unlocked) {
+        startOutgoingCall(true);
+      } else {
+        showToast('Unlock required');
+      }
+    });
+  }
+
+  const toggleCamBtn = document.getElementById('toggleCameraBtn');
+  if (toggleCamBtn) toggleCamBtn.addEventListener('click', toggleCamera);
+
+  const flipCamBtn = document.getElementById('flipCameraBtn');
+  if (flipCamBtn) flipCamBtn.addEventListener('click', flipCamera);
 
   if (acceptCallBtn) acceptCallBtn.addEventListener('click', acceptCall);
   if (declineCallBtn) declineCallBtn.addEventListener('click', declineCall);

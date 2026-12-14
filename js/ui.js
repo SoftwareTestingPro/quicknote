@@ -178,6 +178,8 @@ function updateModeBadge() {
     lockLabel.textContent = 'Premium Active';
     fakeInput.placeholder = 'Type secret note...';
     if (callBtn) callBtn.classList.remove('hidden');
+    const vCallBtn = document.getElementById('videoCallBtn');
+    if (vCallBtn) vCallBtn.classList.remove('hidden');
     if (window.voiceMicBtn) window.voiceMicBtn.classList.remove('hidden');
     const micEl = document.getElementById('voiceMicBtn');
     if (micEl) micEl.classList.remove('hidden');
@@ -188,6 +190,8 @@ function updateModeBadge() {
     lockLabel.textContent = 'Go Premium';
     fakeInput.placeholder = 'Enter a note...';
     if (callBtn) callBtn.classList.add('hidden');
+    const vCallBtn = document.getElementById('videoCallBtn');
+    if (vCallBtn) vCallBtn.classList.add('hidden');
     if (window.voiceMicBtn) window.voiceMicBtn.classList.add('hidden');
     const micEl = document.getElementById('voiceMicBtn');
     if (micEl) micEl.classList.add('hidden');
