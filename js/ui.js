@@ -174,7 +174,7 @@ function updateModeBadge() {
   if (state.unlocked) {
     document.body.classList.add('is-unlocked');
     modeBadge.className = 'mode-badge unlocked';
-    lockIcon.textContent = '⭐';
+    lockIcon.textContent = '🔒';
     lockLabel.textContent = 'Premium Active';
     fakeInput.placeholder = 'Type secret note...';
     if (callBtn) callBtn.classList.remove('hidden');
@@ -186,7 +186,7 @@ function updateModeBadge() {
   } else {
     document.body.classList.remove('is-unlocked');
     modeBadge.className = 'mode-badge locked';
-    lockIcon.textContent = '⭐';
+    lockIcon.textContent = '🔓';
     lockLabel.textContent = 'Go Premium';
     fakeInput.placeholder = 'Enter a note...';
     if (callBtn) callBtn.classList.add('hidden');
@@ -365,9 +365,7 @@ function initUI() {
   if (modeBadge) {
     modeBadge.addEventListener('click', () => {
       if (state.unlocked) {
-        state.unlocked = false;
-        updateModeBadge();
-        renderMessages();
+        lockToDisguiseMode();
       } else {
         state.enteredPin = '';
         renderPinDots();

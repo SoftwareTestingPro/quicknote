@@ -2491,3 +2491,42 @@ body.is-unlocked .attach-menu-wrapper {
     gap: 8px;
   }
 }
+
+.mode-badge #lockLabel {
+  display: none !important;
+}
+
+.mode-badge.locked {
+  background: rgba(251, 191, 36, 0.16) !important;
+  border: 1px solid rgba(251, 191, 36, 0.4) !important;
+}
+
+.mode-badge.unlocked {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border: 1px solid rgba(16, 185, 129, 0.55) !important;
+}
+
+.send-col {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#fakeInput {
+  padding-right: 36px !important;
+}
+
+.mode-badge {
+  position: absolute !important;
+  bottom: 44px;
+  right: 0;
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  justify-content: center !important;
+  font-size: 16px !important;
+  z-index: 10;
+}
