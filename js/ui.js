@@ -174,7 +174,7 @@ function updateModeBadge() {
   if (state.unlocked) {
     document.body.classList.add('is-unlocked');
     modeBadge.className = 'mode-badge unlocked';
-    lockIcon.textContent = '🔒';
+    lockIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
     lockLabel.textContent = 'Premium Active';
     fakeInput.placeholder = 'Type secret note...';
     if (callBtn) callBtn.classList.remove('hidden');
@@ -186,7 +186,7 @@ function updateModeBadge() {
   } else {
     document.body.classList.remove('is-unlocked');
     modeBadge.className = 'mode-badge locked';
-    lockIcon.textContent = '🔓';
+    lockIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>';
     lockLabel.textContent = 'Go Premium';
     fakeInput.placeholder = 'Enter a note...';
     if (callBtn) callBtn.classList.add('hidden');
@@ -233,8 +233,12 @@ function lockToDisguiseMode() {
 
   // Safely stash draft typed while unlocked so it is preserved upon unlock
   // while keeping the locked screen input completely blank and leak-free:
-  if (state.unlocked && fakeInput && fakeInput.value) {
-    sessionStorage.setItem('qn_unlocked_draft', fakeInput.value);
+  if (state.unlocked && fakeInput) {
+    if (fakeInput.value) {
+      sessionStorage.setItem('qn_unlocked_draft', fakeInput.value);
+    } else {
+      sessionStorage.removeItem('qn_unlocked_draft');
+    }
   }
 
   state.unlocked = false;
