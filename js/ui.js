@@ -383,7 +383,7 @@ function initUI() {
         if (pinModal) {
           pinModal.classList.add('open');
           if (unlockInput) {
-            setTimeout(() => unlockInput.focus(), 150);
+            unlockInput.focus();
           }
         }
       }
