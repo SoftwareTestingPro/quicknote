@@ -2532,3 +2532,8 @@ body.is-unlocked .attach-menu-wrapper {
   font-size: 16px !important;
   z-index: 10;
 }
+
+/* Extra spacing between Video & Voice call icons in header */
+.header-actions {
+  gap: 14px !important;
+}
