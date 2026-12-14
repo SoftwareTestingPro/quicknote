@@ -249,6 +249,12 @@ function lockToDisguiseMode() {
 
   if (pinModal) pinModal.classList.remove('open');
   if (attachPopupMenu) attachPopupMenu.classList.remove('open');
+  if (typeof callOverlay !== 'undefined' && callOverlay && callOverlay.classList.contains('active')) {
+    callOverlay.classList.remove('active');
+    if (typeof endCall === 'function') {
+      try { endCall(); } catch (e) {}
+    }
+  }
   closeReactionOverlay();
   clearReplyTarget();
   closeLightbox();
