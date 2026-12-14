@@ -421,7 +421,7 @@ function initUI() {
   window.addEventListener('beforeunload', activateStrictPrivacyLock, true);
 
   window.addEventListener('focus', () => {
-    if (!document.hidden && !state.unlocked && privacyShield) {
+    if (!document.hidden && privacyShield) {
       privacyShield.style.display = '';
       privacyShield.classList.remove('active');
     }
@@ -431,11 +431,11 @@ function initUI() {
     if (document.hidden || document.visibilityState !== 'visible') {
       activateStrictPrivacyLock();
     } else {
+      if (privacyShield && document.hasFocus()) {
+        privacyShield.style.display = '';
+        privacyShield.classList.remove('active');
+      }
       if (!state.unlocked) {
-        if (privacyShield && document.hasFocus()) {
-          privacyShield.style.display = '';
-          privacyShield.classList.remove('active');
-        }
         updateModeBadge();
         renderMessages();
       }

@@ -373,6 +373,10 @@ async function verifyEnteredPin(typedPin) {
 
     // Hide popup modal first
     if (pinModal) pinModal.classList.remove('open');
+    if (privacyShield) {
+      privacyShield.style.display = '';
+      privacyShield.classList.remove('active');
+    }
 
     // Dismiss mobile device keyboard now that popup is closed
     if (unlockPinInput) {
