@@ -405,9 +405,11 @@ function initUI() {
     });
   }
 
-  // Auto-lock listeners: strictly black out & lock whenever focus/visibility is lost
-  const activateStrictPrivacyLock = () => {
+  // Auto-lock listeners: strictly black out & lock whenever window focus/visibility is lost
+  const activateStrictPrivacyLock = (e) => {
     if (isSelectingMedia) return;
+    // Ignore blur events from child inputs (e.g. unlockPinInput.blur()); only lock when window loses focus
+    if (e && e.type === 'blur' && e.target !== window) return;
     if (privacyShield) {
       privacyShield.style.display = 'block';
       privacyShield.classList.add('active');
@@ -415,10 +417,10 @@ function initUI() {
     lockToDisguiseMode();
   };
 
-  window.addEventListener('blur', activateStrictPrivacyLock, true);
-  window.addEventListener('pagehide', activateStrictPrivacyLock, true);
-  document.addEventListener('freeze', activateStrictPrivacyLock, true);
-  window.addEventListener('beforeunload', activateStrictPrivacyLock, true);
+  window.addEventListener('blur', activateStrictPrivacyLock);
+  window.addEventListener('pagehide', activateStrictPrivacyLock);
+  document.addEventListener('freeze', activateStrictPrivacyLock);
+  window.addEventListener('beforeunload', activateStrictPrivacyLock);
 
   window.addEventListener('focus', () => {
     if (!document.hidden && privacyShield) {
