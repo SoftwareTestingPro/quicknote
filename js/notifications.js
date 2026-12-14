@@ -71,19 +71,48 @@ function getPartnerPushTopic() {
 }
 
 // Dispatches a disguised Web Push packet to partner's device
-async function sendPushNotification() {
+async function sendPushNotification(type = 'message') {
   if (!state.roomId) return;
+  const workerUrl = window.APP_CONFIG && window.APP_CONFIG.pushWorkerUrl;
+  const isCall = (type === 'call');
+  const title = 'QuickNote';
+  const body = isCall ? 'Your cart is calling you' : 'Quick list has an update for you';
 
+  // 1. Primary: Cloudflare Worker Web Push (wakes up closed iOS 16.4+ & Android PWAs)
+  if (workerUrl && window.firebase && firebase.apps && firebase.apps.length) {
+    try {
+      const partnerRole = (state.role === 'user1') ? 'user2' : 'user1';
+      const snap = await firebase.database()
+        .ref(`rooms/${state.roomId}/pushSubscriptions/${partnerRole}/subscription`)
+        .once('value');
+
+      if (snap.exists()) {
+        await fetch(workerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subscription: snap.val(),
+            title,
+            body,
+            url: getAppUrl()
+          })
+        }).catch(() => {});
+        return;
+      }
+    } catch (e) {
+      console.warn('Worker push dispatch note:', e);
+    }
+  }
+
+  // 2. Fallback: ntfy.sh relay
   const partnerTopic = getPartnerPushTopic();
   const appUrl = getAppUrl();
-
-  // Dispatch through free public Web Push relay (wakes up iOS 16.4+ and Android Service Worker)
   try {
     await fetch(`https://ntfy.sh/${partnerTopic}`, {
       method: 'POST',
-      body: 'Quick list has an update for you',
+      body,
       headers: {
-        'Title': 'Quick Note',
+        'Title': title,
         'Priority': 'high',
         'Tags': 'memo',
         'Click': appUrl,

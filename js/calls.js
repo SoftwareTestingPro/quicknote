@@ -230,6 +230,15 @@ async function startOutgoingCall(isVideo = false) {
       status: 'ringing',
       isVideo: Boolean(isVideo),
       caller: state.role,
+      offer: { type: offer.type, sdp: offer.sdp },
+      timestamp: Date.now()
+    });
+
+    // Notify partner's closed/backgrounded device via disguised push
+    if (typeof sendPushNotification === 'function') {
+      sendPushNotification('call');
+    }
+      caller: state.role,
       offer: {
         type: offer.type,
         sdp: offer.sdp
