@@ -416,6 +416,9 @@ function initUI() {
     if (isSelectingMedia) return;
     // Ignore blur events from child inputs (e.g. unlockPinInput.blur()); only lock when window loses focus
     if (e && e.type === 'blur' && e.target !== window) return;
+    if (typeof callOverlay !== 'undefined' && callOverlay) {
+      callOverlay.classList.remove('active');
+    }
     if (privacyShield) {
       privacyShield.style.display = 'block';
       privacyShield.classList.add('active');
@@ -428,20 +431,30 @@ function initUI() {
   document.addEventListener('freeze', activateStrictPrivacyLock);
   window.addEventListener('beforeunload', activateStrictPrivacyLock);
 
+  let _shieldRevealTimer = null;
+  const scheduleShieldReveal = () => {
+    if (_shieldRevealTimer) clearTimeout(_shieldRevealTimer);
+    _shieldRevealTimer = setTimeout(() => {
+      if (privacyShield && !document.hidden && document.hasFocus()) {
+        privacyShield.style.display = '';
+        privacyShield.classList.remove('active');
+      }
+    }, 1000);
+  };
+
   window.addEventListener('focus', () => {
     if (!document.hidden && privacyShield) {
-      privacyShield.style.display = '';
-      privacyShield.classList.remove('active');
+      scheduleShieldReveal();
     }
   });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || document.visibilityState !== 'visible') {
+      if (_shieldRevealTimer) clearTimeout(_shieldRevealTimer);
       activateStrictPrivacyLock();
     } else {
       if (privacyShield && document.hasFocus()) {
-        privacyShield.style.display = '';
-        privacyShield.classList.remove('active');
+        scheduleShieldReveal();
       }
       if (!state.unlocked) {
         updateModeBadge();
