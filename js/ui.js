@@ -409,16 +409,20 @@ function initUI() {
   const activateStrictPrivacyLock = () => {
     if (isSelectingMedia) return;
     if (privacyShield) {
+      privacyShield.style.display = 'block';
       privacyShield.classList.add('active');
     }
     lockToDisguiseMode();
   };
 
-  window.addEventListener('blur', activateStrictPrivacyLock);
-  window.addEventListener('pagehide', activateStrictPrivacyLock);
+  window.addEventListener('blur', activateStrictPrivacyLock, true);
+  window.addEventListener('pagehide', activateStrictPrivacyLock, true);
+  document.addEventListener('freeze', activateStrictPrivacyLock, true);
+  window.addEventListener('beforeunload', activateStrictPrivacyLock, true);
 
   window.addEventListener('focus', () => {
     if (!document.hidden && !state.unlocked && privacyShield) {
+      privacyShield.style.display = '';
       privacyShield.classList.remove('active');
     }
   });
@@ -429,6 +433,7 @@ function initUI() {
     } else {
       if (!state.unlocked) {
         if (privacyShield && document.hasFocus()) {
+          privacyShield.style.display = '';
           privacyShield.classList.remove('active');
         }
         updateModeBadge();

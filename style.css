@@ -2446,10 +2446,16 @@ body.is-unlocked .attach-menu-wrapper {
   color: #fff !important;
 }
 
-.call-overlay .call-action-btn.muted,
-.call-overlay .call-action-btn.cam-off {
+.call-overlay #toggleCameraBtn:not(.cam-off),
+.call-overlay #toggleMuteBtn:not(.muted) {
   background: #e9edef !important;
   color: #111b21 !important;
+}
+
+.call-overlay .call-action-btn.muted,
+.call-overlay .call-action-btn.cam-off {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #e9edef !important;
 }
 
 /* Responsive & Scrollable Modals for All iOS & Android Screen Sizes */
