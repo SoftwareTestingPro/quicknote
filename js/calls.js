@@ -238,13 +238,6 @@ async function startOutgoingCall(isVideo = false) {
     if (typeof sendPushNotification === 'function') {
       sendPushNotification('call');
     }
-      caller: state.role,
-      offer: {
-        type: offer.type,
-        sdp: offer.sdp
-      },
-      timestamp: Date.now()
-    });
     // Remove old candidates
     state.callsRef.child('candidates').remove().catch(() => {});
 

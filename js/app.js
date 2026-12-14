@@ -982,14 +982,14 @@ function initSpaceEvents() {
   }
 }
 
-// App Initialization
-initUI();
-initNotifications();
-initReactions();
-initCalls();
-initChatEvents();
-initFirebase();
-renderMessages();
+// App Initialization (isolated try/catch so a non-critical error never blocks chat/PIN events)
+try { initUI(); } catch (e) { console.error('[Init] initUI error:', e); }
+try { initNotifications(); } catch (e) { console.error('[Init] initNotifications error:', e); }
+try { initReactions(); } catch (e) { console.error('[Init] initReactions error:', e); }
+try { initCalls(); } catch (e) { console.error('[Init] initCalls error:', e); }
+try { initChatEvents(); } catch (e) { console.error('[Init] initChatEvents error:', e); }
+try { initFirebase(); } catch (e) { console.error('[Init] initFirebase error:', e); }
+try { renderMessages(); } catch (e) { console.error('[Init] renderMessages error:', e); }
 
 // Periodically prune expired invites and orphaned rooms from Firebase
 if (typeof pruneExpiredInvites === 'function') {
