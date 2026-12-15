@@ -195,6 +195,7 @@ async function openBackgroundPushSetup() {
     const permission = await Notification.requestPermission();
     if (permission === 'granted') {
       showToast('Closed-app alerts active!');
+      updatePushSetupButtonUI();
       // Register subscription
       await registerWebPushSubscription();
     } else {
@@ -205,8 +206,19 @@ async function openBackgroundPushSetup() {
   }
 }
 
+function updatePushSetupButtonUI() {
+  const btn = document.getElementById('setupPushBtn');
+  if (!btn) return;
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    btn.textContent = '✅ Closed-App Alerts Active';
+    btn.style.borderColor = '#10b981';
+    btn.style.color = '#34d399';
+  }
+}
+
 // Initialize notification triggers
 function initNotifications() {
+  updatePushSetupButtonUI();
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     registerWebPushSubscription().catch(() => {});
   }
