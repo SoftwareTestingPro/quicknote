@@ -2539,9 +2539,19 @@ body.is-unlocked .attach-menu-wrapper {
 }
 
 /* Draggable Self-View PiP Video */
+.call-overlay.video-mode .call-card {
+  pointer-events: none;
+}
+
+.call-overlay.video-mode .call-actions {
+  pointer-events: auto;
+}
+
 #localVideo {
   touch-action: none;
   cursor: grab;
+  z-index: 25 !important;
+  pointer-events: auto;
 }
 
 #localVideo:active {
