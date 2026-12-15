@@ -149,7 +149,7 @@ async function registerWebPushSubscription() {
   try {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
-    const vapidKey = (window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey) || DEFAULT_VAPID_PUBLIC_KEY;
+    const vapidKey = DEFAULT_VAPID_PUBLIC_KEY;
 
     // If VAPID key changed since last subscription, unsubscribe old one first
     const savedVapid = localStorage.getItem('qn_vapid_key');
