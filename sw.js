@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dualchat-v183';
+const CACHE_NAME = 'dualchat-v185';
 const ASSETS = [
   './',
   './index.html',
@@ -72,7 +72,6 @@ self.addEventListener('push', (e) => {
   const options = {
     body: body,
     icon: 'icon-192.png',
-    badge: 'icon-192.png',
     tag: 'quick-note-update',
     renotify: true,
     vibrate: [150, 80, 150],
