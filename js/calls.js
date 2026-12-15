@@ -120,7 +120,7 @@ function listenForIncomingCalls() {
 
     // Incoming Call for current user
     if (status === 'ringing' && caller !== state.role) {
-      showIncomingCallUI();
+      showIncomingCallUI(Boolean(callData.isVideo));
     }
 
     // Caller receives acceptance from Receiver
@@ -272,7 +272,8 @@ async function startOutgoingCall(isVideo = false) {
 }
 
 // Display incoming call prompt
-function showIncomingCallUI() {
+function showIncomingCallUI(isVideo = false) {
+  isVideoCall = Boolean(isVideo);
   if (callTitle) callTitle.textContent = 'Incoming Call';
   if (callStatusText) callStatusText.textContent = isVideoCall ? 'Video Call from Partner' : 'Voice Call from Partner';
   if (callAvatar) callAvatar.classList.add('ringing');
@@ -565,7 +566,7 @@ function cleanupCallUI() {
     if (callModePillText) callModePillText.textContent = 'Earpiece Mode';
   }
   if (callAvatar) callAvatar.classList.remove('ringing');
-  if (callOverlay) callOverlay.classList.remove('active');
+  if (callOverlay) callOverlay.classList.remove('active', 'video-mode');
 }
 
 async function toggleCamera() {

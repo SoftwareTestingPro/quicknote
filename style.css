@@ -2557,3 +2557,9 @@ body.is-unlocked .attach-menu-wrapper {
 #localVideo:active {
   cursor: grabbing;
 }
+
+/* Ensure inactive call overlay never intercepts clicks */
+.call-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
