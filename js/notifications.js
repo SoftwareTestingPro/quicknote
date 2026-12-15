@@ -90,7 +90,7 @@ async function sendPushNotification(type = 'message') {
         .once('value');
 
       if (snap.exists()) {
-        await fetch(workerUrl, {
+        const res = await fetch(workerUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -99,7 +99,11 @@ async function sendPushNotification(type = 'message') {
             body,
             url: getAppUrl()
           })
-        }).catch(() => {});
+        }).catch(() => null);
+        // If subscription is expired (410/404), remove stale entry from Firebase
+        if (res && (res.status === 410 || res.status === 404)) {
+          firebase.database().ref(`rooms/${state.roomId}/pushSubscriptions/${partnerRole}`).remove().catch(() => {});
+        }
         return;
       }
     } catch (e) {
