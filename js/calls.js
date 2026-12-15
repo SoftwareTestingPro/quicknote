@@ -101,7 +101,6 @@ function listenForIncomingCalls() {
     if (!callData) {
       if (callState.isCallActive || callState.currentCallId) {
         cleanupCallUI();
-        showToast('Call ended');
       }
       return;
     }
@@ -133,7 +132,6 @@ function listenForIncomingCalls() {
     // Call declined or ended
     if (status === 'declined' || status === 'ended') {
       cleanupCallUI();
-      showToast(status === 'declined' ? 'Call declined' : 'Call ended');
     }
   });
 
