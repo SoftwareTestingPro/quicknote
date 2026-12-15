@@ -281,5 +281,8 @@ function playNotificationSound() {
 
     playTone(587.33, 0, 0.14);      // D5
     playTone(880.00, 0.11, 0.22);   // A5
+    if (navigator.vibrate) {
+      try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+    }
   } catch (e) {}
 }

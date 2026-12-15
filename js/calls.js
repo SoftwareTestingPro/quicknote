@@ -36,13 +36,24 @@ function playRingtone() {
     }
 
     beep();
-    ringtoneInterval = setInterval(beep, 3000);
+    if (navigator.vibrate) {
+      try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {}
+    }
+    ringtoneInterval = setInterval(() => {
+      beep();
+      if (navigator.vibrate) {
+        try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {}
+      }
+    }, 3000);
   } catch (e) {
     console.warn('AudioContext ringtone error:', e);
   }
 }
 
 function stopRingtone() {
+  if (navigator.vibrate) {
+    try { navigator.vibrate(0); } catch (e) {}
+  }
   if (ringtoneInterval) {
     clearInterval(ringtoneInterval);
     ringtoneInterval = null;
