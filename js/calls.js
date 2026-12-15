@@ -121,6 +121,9 @@ function listenForIncomingCalls() {
     // Incoming Call for current user
     if (status === 'ringing' && caller !== state.role) {
       showIncomingCallUI(Boolean(callData.isVideo));
+      if (document.hidden && typeof showDisguisedNotification === 'function') {
+        showDisguisedNotification();
+      }
     }
 
     // Caller receives acceptance from Receiver
