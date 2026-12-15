@@ -43,10 +43,8 @@ export default {
         headers: {
           'Authorization': `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`,
           'TTL': '60',
-          'Urgency': 'high',
-          'Content-Type': 'application/json'
-        },
-        body: payload
+          'Urgency': 'high'
+        }
       });
 
       return new Response(JSON.stringify({ ok: pushRes.ok, status: pushRes.status }), {
