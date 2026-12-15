@@ -2537,3 +2537,13 @@ body.is-unlocked .attach-menu-wrapper {
 .header-actions {
   gap: 14px !important;
 }
+
+/* Draggable Self-View PiP Video */
+#localVideo {
+  touch-action: none;
+  cursor: grab;
+}
+
+#localVideo:active {
+  cursor: grabbing;
+}

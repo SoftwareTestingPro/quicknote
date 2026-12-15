@@ -610,7 +610,14 @@ async function toggleCamera() {
   if (toggleCamBtn) {
     toggleCamBtn.classList.toggle('cam-off', isCameraOff);
   }
-  showToast(isCameraOff ? 'Camera off' : 'Camera on');
+  const videoStage = document.getElementById('callVideoStage');
+  if (videoStage) {
+    videoStage.classList.toggle('hidden', isCameraOff);
+  }
+  if (callOverlay) {
+    callOverlay.classList.toggle('video-mode', !isCameraOff);
+  }
+  showToast(isCameraOff ? 'Switched to Audio Call' : 'Camera on');
 }
 
 async function flipCamera() {
@@ -686,5 +693,68 @@ function initCalls() {
   if (toggleSpeakerBtn) {
     toggleSpeakerBtn.addEventListener('click', toggleAudioOutput);
   }
+
+  initDraggableLocalVideo();
+}
+
+// Make self-view #localVideo draggable (touch + mouse) like WhatsApp PiP
+function initDraggableLocalVideo() {
+  const localVideo = document.getElementById('localVideo');
+  if (!localVideo) return;
+
+  let isDragging = false;
+  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  const onStart = (clientX, clientY) => {
+    isDragging = true;
+    const rect = localVideo.getBoundingClientRect();
+    origLeft = rect.left;
+    origTop = rect.top;
+    startX = clientX;
+    startY = clientY;
+    localVideo.style.right = 'auto';
+    localVideo.style.bottom = 'auto';
+    localVideo.style.left = origLeft + 'px';
+    localVideo.style.top = origTop + 'px';
+    localVideo.style.transition = 'none';
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!isDragging) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+    const maxW = window.innerWidth - localVideo.offsetWidth - 8;
+    const maxH = window.innerHeight - localVideo.offsetHeight - 8;
+    const newLeft = Math.max(8, Math.min(maxW, origLeft + dx));
+    const newTop = Math.max(8, Math.min(maxH, origTop + dy));
+    localVideo.style.left = newLeft + 'px';
+    localVideo.style.top = newTop + 'px';
+  };
+
+  const onEnd = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    localVideo.style.transition = 'left 0.18s ease, top 0.18s ease';
+  };
+
+  localVideo.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    onStart(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    e.preventDefault();
+    onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  window.addEventListener('touchend', onEnd);
+
+  localVideo.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    onStart(e.clientX, e.clientY);
+  });
+  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onEnd);
 }
 
