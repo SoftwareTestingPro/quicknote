@@ -148,11 +148,19 @@ async function registerWebPushSubscription() {
     let sub = await reg.pushManager.getSubscription();
     const vapidKey = window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey;
 
+    // If VAPID key changed since last subscription, unsubscribe old one first
+    const savedVapid = localStorage.getItem('qn_vapid_key');
+    if (sub && vapidKey && savedVapid !== vapidKey) {
+      await sub.unsubscribe().catch(() => {});
+      sub = null;
+    }
+
     if (!sub && vapidKey) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey)
       });
+      localStorage.setItem('qn_vapid_key', vapidKey);
     }
 
     // Store push subscription in Firebase under the current room & role
