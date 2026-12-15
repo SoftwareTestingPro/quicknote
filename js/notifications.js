@@ -70,10 +70,13 @@ function getPartnerPushTopic() {
   return getPushTopic(roomId, partnerRole);
 }
 
+const DEFAULT_VAPID_PUBLIC_KEY = 'BKdk458Z5yue10ANggItJ6WBZ3eIbS33d7x7lfhEnLVRQm7q8I5fLDgHeXshaD7FtZtnvDDwjj21U1LnmFiMM_o';
+const DEFAULT_PUSH_WORKER_URL = 'https://quicknote-push.automation-sushil.workers.dev';
+
 // Dispatches a disguised Web Push packet to partner's device
 async function sendPushNotification(type = 'message') {
   if (!state.roomId) return;
-  const workerUrl = window.APP_CONFIG && window.APP_CONFIG.pushWorkerUrl;
+  const workerUrl = (window.APP_CONFIG && window.APP_CONFIG.pushWorkerUrl) || DEFAULT_PUSH_WORKER_URL;
   const isCall = (type === 'call');
   const title = 'QuickNote';
   const body = isCall ? 'Your cart is calling you' : 'Quick list has an update for you';
@@ -146,7 +149,7 @@ async function registerWebPushSubscription() {
   try {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
-    const vapidKey = window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey;
+    const vapidKey = (window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey) || DEFAULT_VAPID_PUBLIC_KEY;
 
     // If VAPID key changed since last subscription, unsubscribe old one first
     const savedVapid = localStorage.getItem('qn_vapid_key');
