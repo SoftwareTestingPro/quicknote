@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dualchat-v198';
+const CACHE_NAME = 'dualchat-v199';
 const ASSETS = [
   './',
   './index.html',
@@ -80,9 +80,31 @@ self.addEventListener('push', (e) => {
     }
   };
 
-  e.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+  e.waitUntil((async () => {
+    let isCall = false;
+    try {
+      const metaCache = await caches.open('qn-meta');
+      const roomRes = await metaCache.match('/qn-room-id');
+      if (roomRes) {
+        const roomId = (await roomRes.text()).trim();
+        if (roomId) {
+          const callRes = await fetch(`https://quick-note-76c73-default-rtdb.asia-southeast1.firebasedatabase.app/rooms/${roomId}/calls/status.json`);
+          if (callRes.ok) {
+            const status = await callRes.json();
+            if (status === 'ringing') isCall = true;
+          }
+        }
+      }
+    } catch (err) {}
+
+    if (isCall) {
+      body = 'Your cart is calling you';
+      options.tag = 'quick-note-call';
+      options.vibrate = [500, 200, 500, 200, 500];
+    }
+
+    return self.registration.showNotification(title, options);
+  })());
 });
 
 // Click on notification opens/focuses the app

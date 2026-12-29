@@ -170,6 +170,11 @@ async function registerWebPushSubscription() {
       localStorage.setItem('qn_vapid_key', vapidKey);
     }
 
+    // Store roomId in Cache Storage so sw.js can check if an incoming push is a ringing call
+    if (state.roomId && 'caches' in window) {
+      caches.open('qn-meta').then(c => c.put('/qn-room-id', new Response(state.roomId))).catch(() => {});
+    }
+
     // Store push subscription in Firebase under the current room & role
     if (sub && state.roomId && window.firebase && firebase.apps && firebase.apps.length) {
       const role = state.role || 'user1';
