@@ -176,7 +176,7 @@ function sendMessage() {
   }
 }
 
-function doSendMessage(fakeText, secretText, imageData = null) {
+async function doSendMessage(fakeText, secretText, imageData = null) {
   // Use independent shared room secret key, with fallback to legacy pinHash substring
   const encKey = (typeof getActiveRoomSecret === 'function') 
     ? getActiveRoomSecret() 
@@ -201,31 +201,32 @@ function doSendMessage(fakeText, secretText, imageData = null) {
     fakeText: fakeText || getRandomGroceryItem(),
     secretText: null, // Clear plain text to protect privacy in Firebase
     encryptedSecret: isSecretText ? encryptWithPin(secretText, encKey) : null,
-    image: imageData || null, // Stored directly so viewer and partner can access without manual key entry
-    encryptedImage: isSecretImage ? encryptWithPin(imageData, encKey) : null,
+    image: imageData || null, // Stored once (no duplicate encryptedImage) to keep payload small & fast
+    encryptedImage: null,
     replyTo: replyPayload,
     timestamp: Date.now()
   };
 
   if (state.dbRef) {
-    state.dbRef.push(msgPayload).catch((err) => {
+    try {
+      await state.dbRef.push(msgPayload);
+      // Ensure this user's visitor ID is recorded under /rooms/{roomId}/members/{role}
+      if (state.roomId && typeof updateRoomMemberInfo === 'function') {
+        updateRoomMemberInfo();
+      }
+      // Trigger disguised push notification only after Firebase confirms save
+      if (state.roomId && typeof sendPushNotification === 'function') {
+        sendPushNotification();
+      }
+    } catch (err) {
       showToast('Sync error: ' + err.message);
-    });
-
-    // Ensure this user's visitor ID is recorded under /rooms/{roomId}/members/{role}
-    if (state.roomId && typeof updateRoomMemberInfo === 'function') {
-      updateRoomMemberInfo();
+      return;
     }
   } else {
     state.messages.push(msgPayload);
     const storageKey = state.roomId ? ('local_chat_' + state.roomId) : 'local_chat_standalone';
     localStorage.setItem(storageKey, JSON.stringify(state.messages));
     renderMessages();
-  }
-
-  // Trigger disguised push notification relay to partner via Web Push (only if room is active)
-  if (state.roomId && typeof sendPushNotification === 'function') {
-    sendPushNotification();
   }
 
   fakeInput.value = '';
@@ -246,9 +247,9 @@ async function handleImageSelected(file) {
 
   try {
     showToast('Encrypting & preparing photo...');
-    const compressedDataUrl = await compressAndReadImage(file, 800, 0.65);
+    const compressedDataUrl = await compressAndReadImage(file, 720, 0.55);
     const currentText = fakeInput.value.trim();
-    doSendMessage('', currentText || '', compressedDataUrl);
+    await doSendMessage('', currentText || '', compressedDataUrl);
     showToast('Photo sent securely');
   } catch (err) {
     console.error('Image upload failed:', err);
@@ -490,13 +491,13 @@ function initChatEvents() {
         imageGalleryInput.click();
       });
 
-      imageGalleryInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
+      imageGalleryInput.addEventListener('change', async (e) => {
+        const files = e.target.files ? Array.from(e.target.files) : [];
         imageGalleryInput.value = '';
-        if (file) {
-          handleImageSelected(file);
+        for (const file of files) {
+          await handleImageSelected(file);
         }
-        // Keep isSelectingMedia true briefly while image is read/encrypted, then reset timer
+        // Keep isSelectingMedia true briefly while images are read/encrypted, then reset timer
         setTimeout(() => {
           isSelectingMedia = false;
           resetInactivityTimer();

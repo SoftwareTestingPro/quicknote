@@ -116,7 +116,7 @@ function renderMessages(preserveScroll = false) {
           }
         }
       }
-    } else if (msg.image) {
+    } else if (msg.image && state.unlocked) {
       visibleImageSrc = msg.image;
     }
 
