@@ -122,9 +122,11 @@ function listenForIncomingCalls() {
 
     // Incoming Call for current user
     if (status === 'ringing' && caller !== state.role) {
-      showIncomingCallUI(Boolean(callData.isVideo));
       if (typeof showDisguisedNotification === 'function') {
         showDisguisedNotification('call');
+      }
+      if (state.unlocked) {
+        showIncomingCallUI(Boolean(callData.isVideo));
       }
     }
 
