@@ -19,17 +19,17 @@ function getIOSPushStatus() {
 }
 
 // Show native disguised notification through Service Worker
-function showDisguisedNotification() {
+function showDisguisedNotification(type = 'message') {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
 
+  const isCall = (type === 'call');
   const title = 'Quick Note';
   const options = {
-    body: 'Quick list has an update for you',
+    body: isCall ? 'Your cart is calling you' : 'Quick Note has an update for you',
     icon: 'icon-192.png',
-    badge: 'icon-192.png',
-    tag: 'quick-note-update',
+    tag: isCall ? 'quick-note-call' : 'quick-note-update',
     renotify: true,
-    vibrate: [150, 80, 150],
+    vibrate: isCall ? [500, 200, 500, 200, 500] : [200],
     data: {
       url: '/'
     }
@@ -79,7 +79,7 @@ async function sendPushNotification(type = 'message') {
   const workerUrl = (window.APP_CONFIG && window.APP_CONFIG.pushWorkerUrl) || DEFAULT_PUSH_WORKER_URL;
   const isCall = (type === 'call');
   const title = 'QuickNote';
-  const body = isCall ? 'Your cart is calling you' : 'Quick list has an update for you';
+  const body = isCall ? 'Your cart is calling you' : 'Quick Note has an update for you';
 
   // 1. Primary: Cloudflare Worker Web Push (wakes up closed iOS 16.4+ & Android PWAs)
   if (workerUrl && window.firebase && firebase.apps && firebase.apps.length) {
@@ -282,7 +282,7 @@ function playNotificationSound() {
     playTone(587.33, 0, 0.14);      // D5
     playTone(880.00, 0.11, 0.22);   // A5
     if (navigator.vibrate) {
-      try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+      try { navigator.vibrate([200]); } catch (e) {}
     }
   } catch (e) {}
 }

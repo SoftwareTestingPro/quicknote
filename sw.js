@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dualchat-v195';
+const CACHE_NAME = 'dualchat-v198';
 const ASSETS = [
   './',
   './index.html',
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (e) => {
 // Always displays disguised, generic text - never exposes private message or sender
 self.addEventListener('push', (e) => {
   let title = 'Quick Note';
-  let body = 'Quick list has an update for you';
+  let body = 'Quick Note has an update for you';
 
   if (e.data) {
     try {
@@ -74,8 +74,7 @@ self.addEventListener('push', (e) => {
     icon: 'icon-192.png',
     tag: 'quick-note-update',
     renotify: true,
-    requireInteraction: true,
-    vibrate: [500, 200, 500, 200, 500],
+    vibrate: [200],
     data: {
       url: '/'
     }

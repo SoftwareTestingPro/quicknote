@@ -36,15 +36,17 @@ function playRingtone() {
     }
 
     beep();
+    setTimeout(beep, 350);
     if (navigator.vibrate) {
-      try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {}
+      try { navigator.vibrate([700, 250, 700, 250, 700]); } catch (e) {}
     }
     ringtoneInterval = setInterval(() => {
       beep();
+      setTimeout(beep, 350);
       if (navigator.vibrate) {
-        try { navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {}
+        try { navigator.vibrate([700, 250, 700, 250, 700]); } catch (e) {}
       }
-    }, 3000);
+    }, 2500);
   } catch (e) {
     console.warn('AudioContext ringtone error:', e);
   }
@@ -121,8 +123,8 @@ function listenForIncomingCalls() {
     // Incoming Call for current user
     if (status === 'ringing' && caller !== state.role) {
       showIncomingCallUI(Boolean(callData.isVideo));
-      if (document.hidden && typeof showDisguisedNotification === 'function') {
-        showDisguisedNotification();
+      if (typeof showDisguisedNotification === 'function') {
+        showDisguisedNotification('call');
       }
     }
 

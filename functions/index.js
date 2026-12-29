@@ -57,10 +57,10 @@ exports.onMessageCreated = functions.database
     };
 
     // Generic disguised payload as required:
-    // Notification will show "Quick Note" and "Quick list has an update for you"
+    // Notification will show "Quick Note" and "Quick Note has an update for you"
     const payload = JSON.stringify({
       title: 'Quick Note',
-      body: 'Quick list has an update for you',
+      body: 'Quick Note has an update for you',
       icon: 'icon-192.png',
       badge: 'icon-192.png',
       tag: 'quick-note-update',
